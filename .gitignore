@@ -1,0 +1,11 @@
+.DS_Store
+._*
+*.log
+opencore-*.txt
+.Trashes
+.fseventsd
+*.p12
+*.key
+*.pem
+*.pass
+*.keychain-db
