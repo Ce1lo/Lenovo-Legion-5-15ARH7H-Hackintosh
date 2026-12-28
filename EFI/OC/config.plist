@@ -62,6 +62,14 @@
 				<key>Path</key>
 				<string>SSDT-S0IX-LEGION.aml</string>
 			</dict>
+			<dict>
+				<key>Comment</key>
+				<string>Fix Lenovo NBCI GETBACKLIGHT Package(0x20)-&gt;Package(0x07) for AppleACPIPlatform (Darwin only)</string>
+				<key>Enabled</key>
+				<true/>
+				<key>Path</key>
+				<string>SSDT-NBCI-BL.aml</string>
+			</dict>
 		</array>
 		<key>Delete</key>
 		<array/>
@@ -223,6 +231,162 @@
 				RFNEVA==
 				</data>
 			</dict>
+			<dict>
+				<key>Base</key>
+				<string></string>
+				<key>BaseSkip</key>
+				<integer>0</integer>
+				<key>Comment</key>
+				<string>Rename PEGP.NBCI method definition to XNBC (for SSDT-NBCI-BL)</string>
+				<key>Count</key>
+				<integer>1</integer>
+				<key>Enabled</key>
+				<true/>
+				<key>Find</key>
+				<data>
+				FEokTkJDSQw=
+				</data>
+				<key>Limit</key>
+				<integer>0</integer>
+				<key>Mask</key>
+				<data>
+				</data>
+				<key>OemTableId</key>
+				<data>
+				</data>
+				<key>Replace</key>
+				<data>
+				FEokWE5CQww=
+				</data>
+				<key>ReplaceMask</key>
+				<data>
+				</data>
+				<key>Skip</key>
+				<integer>0</integer>
+				<key>TableLength</key>
+				<integer>0</integer>
+				<key>TableSignature</key>
+				<data>
+				U1NEVA==
+				</data>
+			</dict>
+			<dict>
+				<key>Base</key>
+				<string></string>
+				<key>BaseSkip</key>
+				<integer>0</integer>
+				<key>Comment</key>
+				<string>Rename EC0._Q11 to XQ11 (route brightness down to PEGP.EDP0 on Darwin)</string>
+				<key>Count</key>
+				<integer>1</integer>
+				<key>Enabled</key>
+				<true/>
+				<key>Find</key>
+				<data>
+				FEwEX1ExMQA=
+				</data>
+				<key>Limit</key>
+				<integer>0</integer>
+				<key>Mask</key>
+				<data>
+				</data>
+				<key>OemTableId</key>
+				<data>
+				</data>
+				<key>Replace</key>
+				<data>
+				FEwEWFExMQA=
+				</data>
+				<key>ReplaceMask</key>
+				<data>
+				</data>
+				<key>Skip</key>
+				<integer>0</integer>
+				<key>TableLength</key>
+				<integer>0</integer>
+				<key>TableSignature</key>
+				<data>
+				RFNEVA==
+				</data>
+			</dict>
+			<dict>
+				<key>Base</key>
+				<string></string>
+				<key>BaseSkip</key>
+				<integer>0</integer>
+				<key>Comment</key>
+				<string>Rename EC0._Q12 to XQ12 (route brightness up to PEGP.EDP0 on Darwin)</string>
+				<key>Count</key>
+				<integer>1</integer>
+				<key>Enabled</key>
+				<true/>
+				<key>Find</key>
+				<data>
+				FEwEX1ExMgA=
+				</data>
+				<key>Limit</key>
+				<integer>0</integer>
+				<key>Mask</key>
+				<data>
+				</data>
+				<key>OemTableId</key>
+				<data>
+				</data>
+				<key>Replace</key>
+				<data>
+				FEwEWFExMgA=
+				</data>
+				<key>ReplaceMask</key>
+				<data>
+				</data>
+				<key>Skip</key>
+				<integer>0</integer>
+				<key>TableLength</key>
+				<integer>0</integer>
+				<key>TableSignature</key>
+				<data>
+				RFNEVA==
+				</data>
+			</dict>
+			<dict>
+				<key>Base</key>
+				<string></string>
+				<key>BaseSkip</key>
+				<integer>0</integer>
+				<key>Comment</key>
+				<string>Rename DSDT OSTP to XOST (set TPOS=0x70 / EC0.OSTY=0x06 on Darwin for F5/F6 brightness keys)</string>
+				<key>Count</key>
+				<integer>1</integer>
+				<key>Enabled</key>
+				<true/>
+				<key>Find</key>
+				<data>
+				FEN7T1NUUAA=
+				</data>
+				<key>Limit</key>
+				<integer>0</integer>
+				<key>Mask</key>
+				<data>
+				</data>
+				<key>OemTableId</key>
+				<data>
+				</data>
+				<key>Replace</key>
+				<data>
+				FEN7WE9TVAA=
+				</data>
+				<key>ReplaceMask</key>
+				<data>
+				</data>
+				<key>Skip</key>
+				<integer>0</integer>
+				<key>TableLength</key>
+				<integer>0</integer>
+				<key>TableSignature</key>
+				<data>
+				RFNEVA==
+				</data>
+			</dict>
 		</array>
 		<key>Quirks</key>
 		<dict>
@@ -336,21 +500,20 @@
 				AQAAAA==
 				</data>
 			</dict>
+			<key>PciRoot(0x1)/Pci(0x1,0x1)/Pci(0x0,0x0)</key>
+			<dict>
+				<key>pci-supports-link-change</key>
+				<data>
+				AQAAAA==
+				</data>
+			</dict>
 			<key>PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0)</key>
 			<dict>
 				<key>IOName</key>
 				<string>#display</string>
-				<key>name</key>
-				<data>
-				I2Rpc3BsYXkA
-				</data>
 				<key>class-code</key>
 				<data>
 				/////w==
-				</data>
-				<key>vendor-id</key>
-				<data>
-				//8AAA==
 				</data>
 				<key>device-id</key>
 				<data>
@@ -360,12 +523,13 @@
 				<data>
 				AQAAAA==
 				</data>
-			</dict>
-			<key>PciRoot(0x1)/Pci(0x1,0x1)/Pci(0x0,0x0)</key>
-			<dict>
-				<key>pci-supports-link-change</key>
+				<key>name</key>
 				<data>
-				AQAAAA==
+				I2Rpc3BsYXkA
+				</data>
+				<key>vendor-id</key>
+				<data>
+				//8AAA==
 				</data>
 			</dict>
 		</dict>

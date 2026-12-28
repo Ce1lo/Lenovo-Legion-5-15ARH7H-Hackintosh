@@ -1,87 +1,165 @@
 # Lenovo Legion 5 15ARH7H (82RD) — macOS Tahoe OpenCore EFI
 
-Sanitized OpenCore EFI, ACPI sources, and post-install helpers for running **macOS Tahoe 26.7.4 (`25G429`)** on the **Lenovo Legion 5 15ARH7H (`82RD`)** with **dGPU-only mode (RTX 3060 Laptop)** via **NVDriver**.
+![macOS Tahoe 26.7.4](https://img.shields.io/badge/macOS-Tahoe%2026.7.4%20(25G429)-111827?logo=apple&logoColor=white)
+![OpenCore](https://img.shields.io/badge/OpenCore-Bootloader-2563EB)
+![GPU](https://img.shields.io/badge/RTX%203060%20Laptop-Metal%204%20(NVDriver)-76B900?logo=nvidia&logoColor=white)
+![Backlight](https://img.shields.io/badge/PWM%20Backlight-nvkms%20Native-10B981)
+![Sleep](https://img.shields.io/badge/Sleep-S0ix%20Modern%20Standby-6366F1)
+![Wi-Fi](https://img.shields.io/badge/Intel%20AX210-Wi--Fi%20%2B%20AWDL-0071C5?logo=intel&logoColor=white)
 
-> **Warning:** All personal identifiers (`MLB`, `ROM`, `SystemSerialNumber`, `SystemUUID`, and Bluetooth controller info) have been replaced with placeholders in `EFI/OC/config.plist`. **Generate your own SMBIOS values before booting or signing in to Apple services.**
+Fully sanitized OpenCore EFI, ACPI hotpatch sources (`.dsl`), and post-install daemons for running **macOS Tahoe 26.7.4 (`25G429`)** on the **Lenovo Legion 5 15ARH7H (`82RD`)** in **dGPU-only mode (RTX 3060 Laptop 6GB)** powered by **NVDriver**.
+
+> **Warning:** All personal identifiers (`MLB`, `ROM`, `SystemSerialNumber`, `SystemUUID`, and `bluetoothInternalControllerInfo`) have been scrubbed and replaced with placeholders in `EFI/OC/config.plist`. **Generate your own unique SMBIOS values before booting or signing in to Apple services.**
+
+---
+
+## Live System Proof
+
+Captured directly from live hardware (`sw_vers`, `system_profiler SPDisplaysDataType`, `ioreg`, `kextstat`) with all serial/UUID/SSID/MAC fields omitted:
+
+![Live System Proof](docs/live-system-proof.png)
+
+---
+
+## Key Highlights
+
+- **RTX 3060 Laptop 6GB — Full Metal 4 Acceleration** via [`Ce1lo/NVDriver`](https://github.com/Ce1lo/NVDriver) (`NVRMOpen.kext` + `NVGeForce.kext` in AuxKC).
+- **True Native RTX 3060 PWM Hardware Brightness (`NVBacklightBackend = nvkms`)** via [`ACPI-Source/SSDT-NBCI-BL.dsl`](ACPI-Source/SSDT-NBCI-BL.dsl):
+  - Fixes Lenovo's `NBCI` `Arg2 == 0x14` (`GETBACKLIGHT`) returning `Package (0x20)` with trailing uninitialized elements by returning a tight `Package (0x07)` (Darwin-only).
+  - Routes EC brightness queries `_Q11`/`_Q12` → `\_SB.PCI0.GPP0.PEGP.EDP0` (`0x87`/`0x86`) + `VPC0` (`0x80`).
+  - Surgically renames `\OSTP` → `\XOST` to set `\TPOS = 0x70` and `EC0.OSTY = 0x06` (Win10/11 OS mode) on Darwin only — leaving `OSTB`/`HPET._STA`, global `_OSI`, S0ix, and Windows untouched — so Lenovo's EC emits `_Q11`/`_Q12` for hardware `F5`/`F6` keys.
+- **Working Modern Standby (`S0ixSleep`)** on **AC and Battery** (`wait=2`, `amd_cstate=1`, `safety=0`, `ec_wake=15,32`), turning off power-mode LED and waking cleanly via power button (`_Q32`) or lid open (`_Q15`).
+- **CPU Cooling & Zen 3+ Power Management** via `AMDZenPM.kext` (`EPP = 200`) + [`Scripts/zenpm_ctl.c`](Scripts/zenpm_ctl.c) userspace helper for live Boost/EPP switching (dropping idle temps from ~`67°C / 25 W` to ~`47–50°C / 10 W`).
+- **Intel AX210 Wi-Fi, AWDL / AirDrop & Bluetooth** via [`Ce1lo/ForbiddenItlwm`](https://github.com/Ce1lo/ForbiddenItlwm) + `IntelBluetoothFirmware` + `BlueToolFixup` + `BTLEAdvFixup` + optional [`Scripts/legion_bt_reset.c`](Scripts/legion_bt_reset.c).
+- **Lenovo EC/WMI Telemetry & Custom Mode (`0xFF`)** via [`Ce1lo/ReYogaSMC`](https://github.com/Ce1lo/ReYogaSMC) (`IdeaVPC`).
+- **Realtek ALC257 Audio** (`alcid=18`, `alcverbs=1`, `AppleALC` + `SimpleHDA`) with automatic 3.5mm CTIA headset jack recovery after S0ix wake ([`Scripts/alc257-jackfix.sh`](Scripts/alc257-jackfix.sh)).
+
+---
 
 ## Hardware Specifications
 
 | Component | Details |
 |---|---|
-| Model | Lenovo Legion 5 15ARH7H (`82RD`), BIOS InsydeH2O `JUCN68WW` |
-| CPU | AMD Ryzen 5 6600H (6C/12T Rembrandt) |
-| iGPU | AMD Radeon 660M (`1002:1681`, `PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0)`) — **Disabled** |
-| dGPU | NVIDIA GeForce RTX 3060 Laptop 6GB (`10de:2560`) — **Active via `NVDriver`** |
-| Display | BOE 15.6" `2560×1440 @165Hz` (internal eDP, HiDPI scaled supported) |
-| Memory | 16 GB DDR5 |
-| Audio | Realtek ALC257 (`alcid=18`, `alcverbs=1`, `AppleALC` + `SimpleHDA`) |
-| Wi-Fi / BT | Intel AX210 (`ForbiddenItlwm` + `IntelBluetoothFirmware` + `BlueToolFixup` + `BTLEAdvFixup`) |
-| Ethernet | Realtek RTL8111 (`RealtekRTL8111.kext`) |
-| SMBIOS | `MacBookPro16,1` |
+| **Model** | Lenovo Legion 5 15ARH7H (`82RD`), BIOS InsydeH2O `JUCN68WW` |
+| **CPU** | AMD Ryzen 5 6600H (6C/12T Rembrandt, Zen 3+) |
+| **iGPU** | AMD Radeon 660M (`1002:1681`, `PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0)`) — **Disabled** (`-rbgpuoff`) |
+| **dGPU** | NVIDIA GeForce RTX 3060 Laptop 6GB (`10de:2560`) — **Active via `NVDriver` (Metal 4)** |
+| **Display** | BOE 15.6" `NE156QHM-NY4` `2560×1440 @165Hz` (eDP, HiDPI scaled supported, `nvkms` PWM backlight) |
+| **Memory** | 16 GB DDR5 |
+| **Audio** | Realtek ALC257 (`alcid=18`, `alcverbs=1`, `AppleALC` + `SimpleHDA`) |
+| **Wi-Fi / BT** | Intel AX210 (`ForbiddenItlwm` + `IntelBluetoothFirmware` + `BlueToolFixup` + `BTLEAdvFixup`) |
+| **Ethernet** | Realtek RTL8111 (`RealtekRTL8111.kext`) |
+| **Keyboard** | USB HID `ITE Device(8910)` (`048d:c102`) |
+| **SMBIOS** | `MacBookPro16,1` |
+
+---
 
 ## What Works & Known Caveats
 
-- **Working:**
-  - RTX 3060 Metal acceleration via `NVDriver` (`NVRMOpen.kext` + `NVGeForce.kext` in `/Library/Extensions/` + AuxKC)
-  - Modern Standby (`S0ixSleep`) sleep/wake on **AC and Battery** (`wait=2`, `amd_cstate=1`, `safety=0`, `ec_wake=15,32`), with power-mode LED turning off and wake via power button (`_Q32`) or lid open (`_Q15`)
-  - Intel AX210 Wi-Fi (with `ForbiddenItlwm`) & USB Bluetooth
-  - Realtek ALC257 speakers & 3.5mm combo jack (auto-recovered after S0ix wake via `alc257-jackfix.sh`)
-  - Legion Custom Mode (`0xFF`) & power/fan telemetry via `ReYogaSMC`
-  - Internal `2560×1440` panel up to `165Hz` + HiDPI scaling
-  - Clean `ExpressCard.menu` suppression via `pci-supports-link-change` on `PciRoot(0x1)/Pci(0x1,0x1)/Pci(0x0,0x0)`
-- **Caveats / Notes:**
-  - S0ix Modern Standby on Rembrandt draws ~`4.2 W` SoC package power (~`6–7 W` total system estimate). **Do not use `debug.s0ix.amd_cstate=2`** (causes wake hangs on this firmware).
-  - External monitor hotplug while running can trigger `WindowServer` issues in `NVDriver`; connect before boot or check upstream `NVDriver` fixes.
-  - Because `PCI0._UID` is `1` on this laptop, `DeviceProperties` paths use **`PciRoot(0x1)/...`**, NOT `PciRoot(0x0)/...`.
-  - Keep Windows' separate EFI partition untouched when dual-booting.
+### Working
+- RTX 3060 Laptop 6GB Metal 4 acceleration (`NVDriver` in `/Library/Extensions/` + AuxKC)
+- Native RTX 3060 hardware PWM brightness slider (`NVBacklightBackend = nvkms`)
+- Internal `2560×1440` panel at `165Hz` + HiDPI scaling
+- Modern Standby (`S0ixSleep`) sleep/wake on AC and Battery (~15–25s pre-sleep transition with `NVRMOpen` display power notifications)
+- CPU cooling & Boost/EPP tuning (`AMDZenPM` + `zenpm_ctl.c`)
+- Intel AX210 Wi-Fi (including on-demand AWDL flags) & Bluetooth
+- Realtek ALC257 speakers & 3.5mm combo jack (auto-recovered after S0ix wake)
+- Realtek RTL8111 Ethernet
+- Lenovo EC/WMI sensors, Conservation Mode, FnLock & Custom Mode (`0xFF`) via `ReYogaSMC`
+- Clean `ExpressCard.menu` suppression via `pci-supports-link-change` on `PciRoot(0x1)/Pci(0x1,0x1)/Pci(0x0,0x0)`
+
+### Caveats / Notes
+- **`F5`/`F6` brightness keys:** The `OSTP -> XOST` (`TPOS = 0x70`, `EC0.OSTY = 0x06`) + `_Q11`/`_Q12` patch in `SSDT-NBCI-BL.aml` is included in this repo so Lenovo's EC emits brightness queries on Darwin. Test after reboot and check `BrightnessKeys` (`BrightnessKeyRouted`) if your BIOS version differs.
+- **S0ix power draw:** Modern Standby on Rembrandt draws ~`4.2 W` SoC package power (~`6–7 W` total system estimate). **Do not use `debug.s0ix.amd_cstate=2`** (causes wake hangs on this firmware).
+- **External display hotplug:** Hotplugging an external monitor while macOS is running can trigger `WindowServer` crashes in `NVDriver`; connect the monitor before booting.
+- **ACPI Root Path:** Because `PCI0._UID` is `1` on this laptop, `DeviceProperties` paths use **`PciRoot(0x1)/...`**, **not** `PciRoot(0x0)/...`.
+- **Dual-boot safety:** Keep Windows' separate EFI partition (`SYSTEM_DRV`) untouched.
+
+---
 
 ## Before Booting (Required)
 
 1. **Generate unique SMBIOS values** using [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) for `MacBookPro16,1` and replace these placeholders in `EFI/OC/config.plist` → `PlatformInfo` → `Generic`:
-   - `MLB` (`M0000000000000001`)
-   - `ROM` (`112233445566`)
-   - `SystemSerialNumber` (`C02XXXXXXXXX`)
-   - `SystemUUID` (`00000000-0000-0000-0000-000000000000`)
-2. **BIOS settings:**
-   - **Discrete Graphics** mode (or dGPU active)
+   - `MLB`: `M0000000000000001`
+   - `ROM`: `112233445566`
+   - `SystemSerialNumber`: `C02XXXXXXXXX`
+   - `SystemUUID`: `00000000-0000-0000-0000-000000000000`
+2. **BIOS settings (`JUCN68WW`):**
+   - **Discrete Graphics** mode (dGPU active)
    - Secure Boot: **Disabled**
    - Fast Boot: **Disabled**
-   - Modern Standby (Windows/default `JUCN68WW`) — do NOT force S3 sleep unless testing independently
+   - Keep Modern Standby default (do **not** force S3 unless testing independently)
 3. **dGPU driver (`NVDriver`):**
-   - `NVRMOpen.kext` and `NVGeForce.kext` are installed to `/Library/Extensions/` and linked into `/Library/KernelCollections/AuxiliaryKernelExtensions.kc` (AuxKC), NOT injected from `EFI/OC/Kexts/`.
-   - Ensure `NVRMOpen` sends `kIOFBNotifyDidPowerOff` / `kIOFBNotifyWillPowerOn` for fast pre-sleep transitions (~15–25s total instead of ~120s).
+   - `NVRMOpen.kext` and `NVGeForce.kext` are installed to `/Library/Extensions/` and linked into `/Library/KernelCollections/AuxiliaryKernelExtensions.kc` (AuxKC), **not** injected from `EFI/OC/Kexts/`.
+   - Use the branch/build with `kIOFBNotifyDidPowerOff` / `kIOFBNotifyWillPowerOn` for fast pre-sleep transitions (~15–25s).
 
-## Repository Contents
+---
 
-- `EFI/` — Sanitized OpenCore EFI folder (with `PciRoot(0x1)` iGPU masking and `pci-supports-link-change` on `GPP0/PEGP`)
-- `ACPI-Source/` — Readable `.dsl` sources (`SSDT-S0IX-LEGION.dsl`, `SSDT-GPRW.dsl`, `SSDT-S3.dsl`)
-- `Scripts/`:
-  - `s0ix-arm.sh` & `com.local.s0ixsleep.plist` — Auto-arms `S0ixSleep` on boot (`wait=2`, `amd_cstate=1`, `safety=0`, `ec_wake=15,32`, `enable=1`)
-  - `alc257-jackfix.sh` & `com.local.alc257jackfix.plist` — Restores Realtek ALC257 CTIA headset codec verbs after S0ix wake
-  - `legion_bt_reset.c` — Optional `USBDeviceReEnumerate` recovery helper for Intel AX210 Bluetooth (`0x8087:0x0032`)
+## Repository Structure
 
-## Post-Install Daemons
+```text
+.
+├── EFI/                              # Sanitized OpenCore EFI folder
+│   └── OC/
+│       ├── ACPI/                     # Compiled SSDTs (incl. SSDT-NBCI-BL.aml)
+│       ├── Kexts/                    # Bundled kexts (AMDZenPM EPP=200 tuned)
+│       └── config.plist              # Sanitized config (PciRoot(0x1), ACPI patches)
+├── ACPI-Source/                      # Readable ASL sources (.dsl)
+│   ├── SSDT-GPRW.dsl                 # Suppress instant-wake GPEs
+│   ├── SSDT-NBCI-BL.dsl              # RTX 3060 NBCI PWM backlight + _Q11/_Q12 + OSTP/OSTY
+│   ├── SSDT-S0IX-LEGION.dsl          # Modern Standby PEP _DSM (Darwin only)
+│   └── SSDT-S3.dsl                   # Sleep helper
+├── Scripts/                          # Post-install daemons & CLI helpers
+│   ├── s0ix-arm.sh                   # Auto-arms S0ixSleep on boot
+│   ├── com.local.s0ixsleep.plist     # LaunchDaemon for s0ix-arm.sh
+│   ├── alc257-jackfix.sh             # Restores ALC257 CTIA headset verbs after wake
+│   ├── com.local.alc257jackfix.plist # LaunchDaemon for alc257-jackfix.sh
+│   ├── zenpm_ctl.c                   # Root CLI helper for AMDZenPM Boost/EPP control
+│   └── legion_bt_reset.c             # Optional Intel AX210 BT USB re-enumeration helper
+└── docs/
+    └── live-system-proof.png         # Live sanitized hardware/driver verification
+```
 
-Install the `S0ixSleep` auto-arm daemon:
+---
 
+## Post-Install Daemons & Helpers
+
+### 1. `S0ixSleep` Auto-Arm Daemon
 ```bash
 sudo install -o root -g wheel -m 755 Scripts/s0ix-arm.sh /usr/local/bin/s0ix-arm.sh
 sudo install -o root -g wheel -m 644 Scripts/com.local.s0ixsleep.plist /Library/LaunchDaemons/com.local.s0ixsleep.plist
 sudo launchctl bootstrap system /Library/LaunchDaemons/com.local.s0ixsleep.plist
 ```
 
-Install the `ALC257` 3.5mm headset auto-recovery daemon:
-
+### 2. `ALC257` 3.5mm Headset Wake Recovery Daemon
 ```bash
 sudo install -o root -g wheel -m 755 Scripts/alc257-jackfix.sh /usr/local/bin/alc257-jackfix.sh
 sudo install -o root -g wheel -m 644 Scripts/com.local.alc257jackfix.plist /Library/LaunchDaemons/com.local.alc257jackfix.plist
 sudo launchctl bootstrap system /Library/LaunchDaemons/com.local.alc257jackfix.plist
 ```
 
-## Credits
+### 3. `AMDZenPM` Live Cooling Helper (`zenpm-ctl`)
+```bash
+clang -O2 Scripts/zenpm_ctl.c -framework IOKit -framework CoreFoundation -o zenpm-ctl
+sudo install -o root -g wheel -m 755 zenpm-ctl /usr/local/bin/zenpm-ctl
+```
 
-- [OpenCorePkg](https://github.com/acidanthera/OpenCorePkg) & Acidanthera (`Lilu`, `VirtualSMC`, `AppleALC`, `RestrictEvents`, `BrightnessKeys`, `NVMeFix`, `BlueToolFixup`, `BrcmPatchRAM`)
-- [NVDriver](https://github.com/lzhoang2801/NVDriver)
-- [S0ixSleep](https://github.com/vikenzo196/S0ixSleep)
-- [ReYogaSMC](https://github.com/zhen-zen/YogaSMC) / community forks
-- [SimpleHDA](https://github.com/SimpleHDA), `ForbiddenItlwm`, `AMDZenPM`, `AMDZenSMC`, `VoodooI2C`, `USBToolBox`, `ForgedInvariant`, `ECEnabler`
+### 4. Optional Intel AX210 Bluetooth Reset Helper (`legion-bt-reset`)
+```bash
+clang -O2 Scripts/legion_bt_reset.c -framework IOKit -framework CoreFoundation -o legion-bt-reset
+```
+
+---
+
+## Credits & Upstream Projects
+
+- [Acidanthera](https://github.com/acidanthera) — OpenCorePkg, Lilu, VirtualSMC, AppleALC, BrightnessKeys, RestrictEvents, NVMeFix
+- [NVDriver](https://github.com/Ce1lo/NVDriver) (fork of upstream `lzhoang2801` / GSP-RM macOS NVIDIA driver stack)
+- [ForbiddenItlwm](https://github.com/Ce1lo/ForbiddenItlwm) (fork of [`retropineaple/ForbiddenItlwm`](https://github.com/retropineaple/ForbiddenItlwm))
+- [ReYogaSMC](https://github.com/Ce1lo/ReYogaSMC) — Lenovo EC/WMI kext & VirtualSMC plugin
+- `S0ixSleep` (`io.github.vikenzo196.S0ixSleep`) — Modern Standby on AMD Rembrandt
+- `AMDZenPM` (`com.dinovn.AMDZenPM`) — Zen 3+ EPP/Boost power management
+- `SimpleHDA` (`cn.laobamac.SimpleHDA`) — macOS Tahoe audio support
+- `VoodooI2C` / `VoodooI2CHID` — Precision touchpad support
+- `IntelBluetoothFirmware` / `BlueToolFixup` — Intel AX210 Bluetooth
+- `USBToolBox` — Custom USB mapping

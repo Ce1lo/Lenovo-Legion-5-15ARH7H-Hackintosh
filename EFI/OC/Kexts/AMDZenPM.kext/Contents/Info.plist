@@ -35,7 +35,7 @@
 			<key>DownThreshold</key>
 			<integer>20</integer>
 			<key>EPP</key>
-			<integer>128</integer>
+			<integer>200</integer>
 			<key>FreqStepPct</key>
 			<integer>5</integer>
 			<key>Governor</key>
