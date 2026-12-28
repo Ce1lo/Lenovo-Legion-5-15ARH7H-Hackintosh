@@ -17,6 +17,20 @@ Fully sanitized OpenCore EFI, ACPI hotpatch sources (`.dsl`), and post-install d
 
 ---
 
+## Screenshots
+
+Real macOS screenshots captured directly from this Lenovo Legion 5 15ARH7H (personal name, Apple Account avatars, and Serial Number redacted):
+
+| System Information — RTX 3060 Metal 4 & 165Hz HiDPI | System Settings — Native Brightness & 165Hz |
+| :---: | :---: |
+| ![System Information Metal 4](docs/system-info-metal4.png) | ![Displays Native Brightness](docs/displays-brightness.png) |
+
+| About This Mac — Ryzen 5 6600H & Tahoe 26.7.4 | Companion App — [LegionToolkit-macOS](https://github.com/Ce1lo/LegionToolkit-macOS) |
+| :---: | :---: |
+| ![About This Mac](docs/about-this-mac.png) | ![Legion Toolkit Menu Bar](docs/legion-toolkit-menubar.png) |
+
+---
+
 ## Key Highlights
 
 - **RTX 3060 Laptop 6GB — Full Metal 4 Acceleration** via [`Ce1lo/NVDriver`](https://github.com/Ce1lo/NVDriver) (`NVRMOpen.kext` + `NVGeForce.kext` in AuxKC).
@@ -28,7 +42,7 @@ Fully sanitized OpenCore EFI, ACPI hotpatch sources (`.dsl`), and post-install d
 - **CPU Cooling & Zen 3+ Power Management** via `AMDZenPM.kext` (`EPP = 200`) + [`Scripts/zenpm_ctl.c`](Scripts/zenpm_ctl.c) userspace helper for live Boost/EPP switching (dropping idle temps from ~`67°C / 25 W` to ~`45–50°C / 10–13 W`).
 - **Intel AX210 Wi-Fi, AWDL / AirDrop & Bluetooth** via [`Ce1lo/ForbiddenItlwm`](https://github.com/Ce1lo/ForbiddenItlwm) (`v0.8.0` + PR `#196` `DVACT_WAKEUP` retry) + `BTLEAdvFixup` (`v0.9.15` + PR `#212` process-private COW `SIGBUS` fix + `-btleadvlemouse`) + `IntelBluetoothFirmware` + `BlueToolFixup` + optional [`Scripts/legion_bt_reset.c`](Scripts/legion_bt_reset.c).
 - **Realtek RTL8111 Ethernet (`v3.0.2`)**.
-- **Lenovo EC/WMI Telemetry & Custom Mode (`0xFF`)** via [`Ce1lo/ReYogaSMC`](https://github.com/Ce1lo/ReYogaSMC) (`IdeaVPC`).
+- **Lenovo EC/WMI Telemetry & Custom Mode (`0xFF`)** via [`Ce1lo/ReYogaSMC`](https://github.com/Ce1lo/ReYogaSMC) (`IdeaVPC`) and companion Universal macOS app [`Ce1lo/LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS).
 - **Realtek ALC257 Audio** (`alcid=18`, `alcverbs=1`, `AppleALC` + `SimpleHDA`) with automatic 3.5mm CTIA headset jack recovery after S0ix wake ([`Scripts/alc257-jackfix.sh`](Scripts/alc257-jackfix.sh)).
 
 ---
@@ -112,6 +126,11 @@ Fully sanitized OpenCore EFI, ACPI hotpatch sources (`.dsl`), and post-install d
 │   ├── com.local.alc257jackfix.plist # LaunchDaemon for alc257-jackfix.sh
 │   ├── zenpm_ctl.c                   # Root CLI helper for AMDZenPM Boost/EPP control
 │   └── legion_bt_reset.c             # Optional Intel AX210 BT USB re-enumeration helper
+└── docs/                             # Real redacted macOS screenshots
+    ├── system-info-metal4.png        # System Information (RTX 3060 6GB, Metal 4, 165Hz)
+    ├── displays-brightness.png       # Native brightness slider & 165Hz
+    ├── about-this-mac.png            # About This Mac (Serial redacted)
+    └── legion-toolkit-menubar.png    # LegionToolkit menu bar popover
 ```
 
 ---
@@ -151,6 +170,7 @@ clang -O2 Scripts/legion_bt_reset.c -framework IOKit -framework CoreFoundation -
 - [NVDriver](https://github.com/Ce1lo/NVDriver) (fork of upstream `lzhoang2801` / GSP-RM macOS NVIDIA driver stack)
 - [ForbiddenItlwm](https://github.com/Ce1lo/ForbiddenItlwm) (fork of [`retropineaple/ForbiddenItlwm`](https://github.com/retropineaple/ForbiddenItlwm))
 - [ReYogaSMC](https://github.com/Ce1lo/ReYogaSMC) — Lenovo EC/WMI kext & VirtualSMC plugin
+- [LegionToolkit-macOS](https://github.com/Ce1lo/LegionToolkit-macOS) — Universal macOS menu bar & dashboard utility for Lenovo Legion laptops
 - `S0ixSleep` (`io.github.vikenzo196.S0ixSleep`) — Modern Standby on AMD Rembrandt
 - `AMDZenPM` (`com.dinovn.AMDZenPM`) — Zen 3+ EPP/Boost power management
 - `SimpleHDA` (`cn.laobamac.SimpleHDA`) — macOS Tahoe audio support

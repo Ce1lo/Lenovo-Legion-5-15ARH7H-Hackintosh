@@ -17,6 +17,20 @@ Bộ OpenCore EFI đã được làm sạch thông tin cá nhân, kèm mã ngu�
 
 ---
 
+## Ảnh chụp thực tế
+
+Ảnh chụp màn hình macOS thật từ chính chiếc Lenovo Legion 5 15ARH7H này (đã che tên cá nhân, avatar Apple Account và Serial Number):
+
+| System Information — RTX 3060 Metal 4 & 165Hz HiDPI | System Settings — Độ sáng native & 165Hz |
+| :---: | :---: |
+| ![System Information Metal 4](docs/system-info-metal4.png) | ![Displays Native Brightness](docs/displays-brightness.png) |
+
+| About This Mac — Ryzen 5 6600H & Tahoe 26.7.4 | App đi kèm — [LegionToolkit-macOS](https://github.com/Ce1lo/LegionToolkit-macOS) |
+| :---: | :---: |
+| ![About This Mac](docs/about-this-mac.png) | ![Legion Toolkit Menu Bar](docs/legion-toolkit-menubar.png) |
+
+---
+
 ## Điểm nổi bật
 
 - **RTX 3060 Laptop 6GB — Tăng tốc Metal 4 đầy đủ** thông qua [`Ce1lo/NVDriver`](https://github.com/Ce1lo/NVDriver) (`NVRMOpen.kext` + `NVGeForce.kext` nằm trong AuxKC).
@@ -28,7 +42,7 @@ Bộ OpenCore EFI đã được làm sạch thông tin cá nhân, kèm mã ngu�
 - **Tản nhiệt CPU & quản lý điện năng Zen 3+** qua `AMDZenPM.kext` (`EPP = 200`) + công cụ userspace [`Scripts/zenpm_ctl.c`](Scripts/zenpm_ctl.c) để bật/tắt Boost và đổi EPP trực tiếp (giảm nhiệt độ idle từ khoảng `67°C / 25 W` xuống `45–50°C / 10–13 W`).
 - **Wi-Fi Intel AX210, AWDL / AirDrop & Bluetooth** qua [`Ce1lo/ForbiddenItlwm`](https://github.com/Ce1lo/ForbiddenItlwm) (`v0.8.0` + PR `#196` `DVACT_WAKEUP` retry) + `BTLEAdvFixup` (`v0.9.15` + PR `#212` sửa lỗi `SIGBUS` bằng process-private COW + `-btleadvlemouse`) + `IntelBluetoothFirmware` + `BlueToolFixup` + công cụ tùy chọn [`Scripts/legion_bt_reset.c`](Scripts/legion_bt_reset.c).
 - **LAN Ethernet Realtek RTL8111 (`v3.0.2`)**.
-- **Cảm biến Lenovo EC/WMI & Custom Mode (`0xFF`)** qua [`Ce1lo/ReYogaSMC`](https://github.com/Ce1lo/ReYogaSMC) (`IdeaVPC`).
+- **Cảm biến Lenovo EC/WMI & Custom Mode (`0xFF`)** qua [`Ce1lo/ReYogaSMC`](https://github.com/Ce1lo/ReYogaSMC) (`IdeaVPC`) và ứng dụng macOS Universal [`Ce1lo/LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS).
 - **Âm thanh Realtek ALC257** (`alcid=18`, `alcverbs=1`, `AppleALC` + `SimpleHDA`) kèm tự động khôi phục cổng tai nghe 3.5mm CTIA sau khi wake từ S0ix ([`Scripts/alc257-jackfix.sh`](Scripts/alc257-jackfix.sh)).
 
 ---
@@ -105,13 +119,18 @@ Bộ OpenCore EFI đã được làm sạch thông tin cá nhân, kèm mã ngu�
 │   ├── SSDT-NBCI-BL.dsl              # Đèn nền PWM NBCI RTX 3060 + _Q11/_Q12 + OSTP/OSTY
 │   ├── SSDT-S0IX-LEGION.dsl          # Modern Standby PEP _DSM (chỉ trên Darwin)
 │   └── SSDT-S3.dsl                   # Helper hỗ trợ sleep
-└── Scripts/                          # Daemon & công cụ CLI sau cài đặt
-    ├── s0ix-arm.sh                   # Tự động kích hoạt S0ixSleep khi khởi động
-    ├── com.local.s0ixsleep.plist     # LaunchDaemon cho s0ix-arm.sh
-    ├── alc257-jackfix.sh             # Khôi phục verb tai nghe 3.5mm CTIA ALC257 sau khi wake
-    ├── com.local.alc257jackfix.plist # LaunchDaemon cho alc257-jackfix.sh
-    ├── zenpm_ctl.c                   # Công cụ CLI quyền root điều khiển Boost/EPP của AMDZenPM
-    └── legion_bt_reset.c             # Công cụ tùy chọn reset/re-enumerate USB Bluetooth Intel AX210
+├── Scripts/                          # Daemon & công cụ CLI sau cài đặt
+│   ├── s0ix-arm.sh                   # Tự động kích hoạt S0ixSleep khi khởi động
+│   ├── com.local.s0ixsleep.plist     # LaunchDaemon cho s0ix-arm.sh
+│   ├── alc257-jackfix.sh             # Khôi phục verb tai nghe 3.5mm CTIA ALC257 sau khi wake
+│   ├── com.local.alc257jackfix.plist # LaunchDaemon cho alc257-jackfix.sh
+│   ├── zenpm_ctl.c                   # Công cụ CLI quyền root điều khiển Boost/EPP của AMDZenPM
+│   └── legion_bt_reset.c             # Công cụ tùy chọn reset/re-enumerate USB Bluetooth Intel AX210
+└── docs/                             # Ảnh chụp màn hình macOS thực tế (đã che PII)
+    ├── system-info-metal4.png        # System Information (RTX 3060 6GB, Metal 4, 165Hz)
+    ├── displays-brightness.png       # Thanh chỉnh độ sáng native & 165Hz
+    ├── about-this-mac.png            # About This Mac (đã che Serial)
+    └── legion-toolkit-menubar.png    # Popover thanh menu LegionToolkit
 ```
 
 ---
@@ -151,6 +170,7 @@ clang -O2 Scripts/legion_bt_reset.c -framework IOKit -framework CoreFoundation -
 - [NVDriver](https://github.com/Ce1lo/NVDriver) (bản fork từ upstream `lzhoang2801` / GSP-RM macOS NVIDIA driver stack)
 - [ForbiddenItlwm](https://github.com/Ce1lo/ForbiddenItlwm) (bản fork từ [`retropineaple/ForbiddenItlwm`](https://github.com/retropineaple/ForbiddenItlwm))
 - [ReYogaSMC](https://github.com/Ce1lo/ReYogaSMC) — Lenovo EC/WMI kext & VirtualSMC plugin
+- [LegionToolkit-macOS](https://github.com/Ce1lo/LegionToolkit-macOS) — Ứng dụng thanh menu & bảng điều khiển macOS Universal cho laptop Lenovo Legion
 - `S0ixSleep` (`io.github.vikenzo196.S0ixSleep`) — Modern Standby trên AMD Rembrandt
 - `AMDZenPM` (`com.dinovn.AMDZenPM`) — Quản lý điện năng EPP/Boost cho Zen 3+
 - `SimpleHDA` (`cn.laobamac.SimpleHDA`) — Hỗ trợ âm thanh trên macOS Tahoe
