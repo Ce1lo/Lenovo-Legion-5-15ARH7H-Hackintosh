@@ -24,13 +24,14 @@ Captured directly from live hardware (`sw_vers`, `system_profiler SPDisplaysData
 ## Key Highlights
 
 - **RTX 3060 Laptop 6GB — Full Metal 4 Acceleration** via [`Ce1lo/NVDriver`](https://github.com/Ce1lo/NVDriver) (`NVRMOpen.kext` + `NVGeForce.kext` in AuxKC).
-- **True Native RTX 3060 PWM Hardware Brightness (`NVBacklightBackend = nvkms`)** via [`ACPI-Source/SSDT-NBCI-BL.dsl`](ACPI-Source/SSDT-NBCI-BL.dsl):
+- **True Native RTX 3060 PWM Hardware Brightness (`AppleBacklightDisplay` + working `F5`/`F6` keys)** via [`ACPI-Source/SSDT-NBCI-BL.dsl`](ACPI-Source/SSDT-NBCI-BL.dsl):
   - Fixes Lenovo's `NBCI` `Arg2 == 0x14` (`GETBACKLIGHT`) returning `Package (0x20)` with trailing uninitialized elements by returning a tight `Package (0x07)` (Darwin-only).
   - Routes EC brightness queries `_Q11`/`_Q12` → `\_SB.PCI0.GPP0.PEGP.EDP0` (`0x87`/`0x86`) + `VPC0` (`0x80`).
-  - Surgically renames `\OSTP` → `\XOST` to set `\TPOS = 0x70` and `EC0.OSTY = 0x06` (Win10/11 OS mode) on Darwin only — leaving `OSTB`/`HPET._STA`, global `_OSI`, S0ix, and Windows untouched — so Lenovo's EC emits `_Q11`/`_Q12` for hardware `F5`/`F6` keys.
+  - Surgically renames `\OSTP` → `\XOST` to set `\TPOS = 0x70` and `EC0.OSTY = 0x06` (Win10/11 OS mode) on Darwin only — leaving `OSTB`/`HPET._STA`, global `_OSI`, S0ix, and Windows untouched — so Lenovo's EC emits `_Q11`/`_Q12` for hardware **`F5`/`F6` keys** (verified live: `BrightnessPanel = EDP0`, smooth native macOS brightness HUD).
 - **Working Modern Standby (`S0ixSleep`)** on **AC and Battery** (`wait=2`, `amd_cstate=1`, `safety=0`, `ec_wake=15,32`), turning off power-mode LED and waking cleanly via power button (`_Q32`) or lid open (`_Q15`).
-- **CPU Cooling & Zen 3+ Power Management** via `AMDZenPM.kext` (`EPP = 200`) + [`Scripts/zenpm_ctl.c`](Scripts/zenpm_ctl.c) userspace helper for live Boost/EPP switching (dropping idle temps from ~`67°C / 25 W` to ~`47–50°C / 10 W`).
-- **Intel AX210 Wi-Fi, AWDL / AirDrop & Bluetooth** via [`Ce1lo/ForbiddenItlwm`](https://github.com/Ce1lo/ForbiddenItlwm) + `IntelBluetoothFirmware` + `BlueToolFixup` + `BTLEAdvFixup` + optional [`Scripts/legion_bt_reset.c`](Scripts/legion_bt_reset.c).
+- **CPU Cooling & Zen 3+ Power Management** via `AMDZenPM.kext` (`EPP = 200`) + [`Scripts/zenpm_ctl.c`](Scripts/zenpm_ctl.c) userspace helper for live Boost/EPP switching (dropping idle temps from ~`67°C / 25 W` to ~`45–50°C / 10–13 W`).
+- **Intel AX210 Wi-Fi, AWDL / AirDrop & Bluetooth** via [`Ce1lo/ForbiddenItlwm`](https://github.com/Ce1lo/ForbiddenItlwm) (`v0.8.0` + PR `#196` `DVACT_WAKEUP` retry) + `BTLEAdvFixup` (`v0.9.15` + PR `#212` process-private COW `SIGBUS` fix + `-btleadvlemouse`) + `IntelBluetoothFirmware` + `BlueToolFixup` + optional [`Scripts/legion_bt_reset.c`](Scripts/legion_bt_reset.c).
+- **Realtek RTL8111 Ethernet (`v3.0.2`)**.
 - **Lenovo EC/WMI Telemetry & Custom Mode (`0xFF`)** via [`Ce1lo/ReYogaSMC`](https://github.com/Ce1lo/ReYogaSMC) (`IdeaVPC`).
 - **Realtek ALC257 Audio** (`alcid=18`, `alcverbs=1`, `AppleALC` + `SimpleHDA`) with automatic 3.5mm CTIA headset jack recovery after S0ix wake ([`Scripts/alc257-jackfix.sh`](Scripts/alc257-jackfix.sh)).
 
@@ -57,19 +58,18 @@ Captured directly from live hardware (`sw_vers`, `system_profiler SPDisplaysData
 ## What Works & Known Caveats
 
 ### Working
-- RTX 3060 Laptop 6GB Metal 4 acceleration (`NVDriver` in `/Library/Extensions/` + AuxKC)
-- Native RTX 3060 hardware PWM brightness slider (`NVBacklightBackend = nvkms`)
+- RTX 3060 Laptop 6GB Metal 4 acceleration (`NVDriver` `816854d` + Metal 4 PR `#49` + padded multi-planar IOSurface fix `40f4c93`, installed in `/Library/Extensions/` + AuxKC)
+- Native RTX 3060 hardware PWM brightness slider **and hardware `F5`/`F6` keys** (`AppleBacklightDisplay`, `BrightnessPanel = EDP0`, `OSTP -> XOST` `TPOS=0x70` / `EC0.OSTY=0x06`, `_Q11`/`_Q12` → `PEGP.EDP0`)
 - Internal `2560×1440` panel at `165Hz` + HiDPI scaling
-- Modern Standby (`S0ixSleep`) sleep/wake on AC and Battery (~15–25s pre-sleep transition with `NVRMOpen` display power notifications)
+- Modern Standby (`S0ixSleep`) sleep/wake on AC and Battery (~15–25s pre-sleep transition)
 - CPU cooling & Boost/EPP tuning (`AMDZenPM` + `zenpm_ctl.c`)
-- Intel AX210 Wi-Fi (including on-demand AWDL flags) & Bluetooth
+- Intel AX210 Wi-Fi (`ForbiddenItlwm` `v0.8.0` + PR `#196` `DVACT_WAKEUP` retry + on-demand AWDL) & Bluetooth (`BTLEAdvFixup` `v0.9.15` + PR `#212` COW + `-btleadvlemouse`)
 - Realtek ALC257 speakers & 3.5mm combo jack (auto-recovered after S0ix wake)
-- Realtek RTL8111 Ethernet
+- Realtek RTL8111 Ethernet (`v3.0.2`)
 - Lenovo EC/WMI sensors, Conservation Mode, FnLock & Custom Mode (`0xFF`) via `ReYogaSMC`
 - Clean `ExpressCard.menu` suppression via `pci-supports-link-change` on `PciRoot(0x1)/Pci(0x1,0x1)/Pci(0x0,0x0)`
 
 ### Caveats / Notes
-- **`F5`/`F6` brightness keys:** The `OSTP -> XOST` (`TPOS = 0x70`, `EC0.OSTY = 0x06`) + `_Q11`/`_Q12` patch in `SSDT-NBCI-BL.aml` is included in this repo so Lenovo's EC emits brightness queries on Darwin. Test after reboot and check `BrightnessKeys` (`BrightnessKeyRouted`) if your BIOS version differs.
 - **S0ix power draw:** Modern Standby on Rembrandt draws ~`4.2 W` SoC package power (~`6–7 W` total system estimate). **Do not use `debug.s0ix.amd_cstate=2`** (causes wake hangs on this firmware).
 - **External display hotplug:** Hotplugging an external monitor while macOS is running can trigger `WindowServer` crashes in `NVDriver`; connect the monitor before booting.
 - **ACPI Root Path:** Because `PCI0._UID` is `1` on this laptop, `DeviceProperties` paths use **`PciRoot(0x1)/...`**, **not** `PciRoot(0x0)/...`.
