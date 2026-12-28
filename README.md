@@ -1,5 +1,9 @@
 # Lenovo Legion 5 15ARH7H (82RD) — macOS Tahoe OpenCore EFI
 
+<p align="center">
+  <b>Language / Ngôn ngữ:</b> &nbsp; <b>English</b> &nbsp;|&nbsp; <a href="README.vi.md">Tiếng Việt</a>
+</p>
+
 ![macOS Tahoe 26.7.4](https://img.shields.io/badge/macOS-Tahoe%2026.7.4%20(25G429)-111827?logo=apple&logoColor=white)
 ![OpenCore](https://img.shields.io/badge/OpenCore-Bootloader-2563EB)
 ![GPU](https://img.shields.io/badge/RTX%203060%20Laptop-Metal%204%20(NVDriver)-76B900?logo=nvidia&logoColor=white)
@@ -10,14 +14,6 @@
 Fully sanitized OpenCore EFI, ACPI hotpatch sources (`.dsl`), and post-install daemons for running **macOS Tahoe 26.7.4 (`25G429`)** on the **Lenovo Legion 5 15ARH7H (`82RD`)** in **dGPU-only mode (RTX 3060 Laptop 6GB)** powered by **NVDriver**.
 
 > **Warning:** All personal identifiers (`MLB`, `ROM`, `SystemSerialNumber`, `SystemUUID`, and `bluetoothInternalControllerInfo`) have been scrubbed and replaced with placeholders in `EFI/OC/config.plist`. **Generate your own unique SMBIOS values before booting or signing in to Apple services.**
-
----
-
-## Live System Proof
-
-Captured directly from live hardware (`sw_vers`, `system_profiler SPDisplaysDataType`, `ioreg`, `kextstat`) with all serial/UUID/SSID/MAC fields omitted:
-
-![Live System Proof](docs/live-system-proof.png)
 
 ---
 
@@ -116,8 +112,6 @@ Captured directly from live hardware (`sw_vers`, `system_profiler SPDisplaysData
 │   ├── com.local.alc257jackfix.plist # LaunchDaemon for alc257-jackfix.sh
 │   ├── zenpm_ctl.c                   # Root CLI helper for AMDZenPM Boost/EPP control
 │   └── legion_bt_reset.c             # Optional Intel AX210 BT USB re-enumeration helper
-└── docs/
-    └── live-system-proof.png         # Live sanitized hardware/driver verification
 ```
 
 ---
