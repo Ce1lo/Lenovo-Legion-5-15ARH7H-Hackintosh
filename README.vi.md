@@ -77,7 +77,7 @@ Bộ OpenCore EFI đã được làm sạch thông tin cá nhân, kèm mã ngu�
 - Loa ngoài & cổng combo 3.5mm Realtek ALC257 (tự khôi phục sau khi wake từ S0ix)
 - LAN Ethernet Realtek RTL8111 (`v3.0.2`)
 - Cảm biến Lenovo EC/WMI, Conservation Mode (giữ pin), FnLock & Custom Mode (`0xFF`) qua `ReYogaSMC`
-- Ẩn gọn icon `ExpressCard.menu` bằng `pci-supports-link-change` tại `PciRoot(0x1)/Pci(0x1,0x1)/Pci(0x0,0x0)`
+- Ẩn gọn icon `ExpressCard.menu` bằng `built-in = <01>` trên `GPP0` (`PciRoot(0x1)/Pci(0x1,0x1)`), `PEGP` (`.../Pci(0x0,0x0)`) và `HDAU` (`.../Pci(0x0,0x1)`) kèm `pci-supports-link-change`
 
 ### Lưu ý / Hạn chế đã biết
 - **Điện năng khi S0ix:** Modern Standby trên Rembrandt tiêu thụ ~`4.2 W` công suất package SoC (ước tính ~`6–7 W` toàn hệ thống). **Không dùng `debug.s0ix.amd_cstate=2`** (gây treo khi wake trên firmware này).

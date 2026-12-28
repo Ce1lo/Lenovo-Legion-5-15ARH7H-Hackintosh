@@ -506,6 +506,10 @@
 				<data>
 				AQAAAA==
 				</data>
+				<key>built-in</key>
+				<data>
+				AQ==
+				</data>
 			</dict>
 			<key>PciRoot(0x1)/Pci(0x8,0x1)/Pci(0x0,0x0)</key>
 			<dict>
@@ -530,6 +534,24 @@
 				<key>vendor-id</key>
 				<data>
 				//8AAA==
+				</data>
+			</dict>
+			<key>PciRoot(0x1)/Pci(0x1,0x1)</key>
+			<dict>
+				<key>built-in</key>
+				<data>
+				AQ==
+				</data>
+				<key>pci-supports-link-change</key>
+				<data>
+				AQAAAA==
+				</data>
+			</dict>
+			<key>PciRoot(0x1)/Pci(0x1,0x1)/Pci(0x0,0x1)</key>
+			<dict>
+				<key>built-in</key>
+				<data>
+				AQ==
 				</data>
 			</dict>
 		</dict>

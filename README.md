@@ -77,7 +77,7 @@ Real macOS screenshots captured directly from this Lenovo Legion 5 15ARH7H (pers
 - Realtek ALC257 speakers & 3.5mm combo jack (auto-recovered after S0ix wake)
 - Realtek RTL8111 Ethernet (`v3.0.2`)
 - Lenovo EC/WMI sensors, Conservation Mode, FnLock & Custom Mode (`0xFF`) via `ReYogaSMC`
-- Clean `ExpressCard.menu` suppression via `pci-supports-link-change` on `PciRoot(0x1)/Pci(0x1,0x1)/Pci(0x0,0x0)`
+- Clean `ExpressCard.menu` suppression via `built-in = <01>` on `GPP0` (`PciRoot(0x1)/Pci(0x1,0x1)`), `PEGP` (`.../Pci(0x0,0x0)`), and `HDAU` (`.../Pci(0x0,0x1)`) plus `pci-supports-link-change`
 
 ### Caveats / Notes
 - **S0ix power draw:** Modern Standby on Rembrandt draws ~`4.2 W` SoC package power (~`6–7 W` total system estimate). **Do not use `debug.s0ix.amd_cstate=2`** (causes wake hangs on this firmware).
