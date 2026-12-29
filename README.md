@@ -68,20 +68,20 @@ Real macOS screenshots captured directly from this Lenovo Legion 5 15ARH7H (pers
 ## What Works & Known Caveats
 
 ### Working
-- RTX 3060 Laptop 6GB Metal 4 acceleration (`NVDriver` `816854d` + Metal 4 PR `#49` + padded multi-planar IOSurface fix `40f4c93`, installed in `/Library/Extensions/` + AuxKC)
+- RTX 3060 Laptop 6GB Metal 4 acceleration (`NVDriver` [`legion/mega-7936f1f-metal4-rt-av1`](https://github.com/Ce1lo/NVDriver/tree/legion/mega-7936f1f-metal4-rt-av1): Metal 4 PR `#49`, Metal 3 Ray Tracing `#78`, AV1 NVDEC HW decode `#42`/`#50`, WindowServer priority `#56`, Preemption `#57`, VRAM pool `#60`/`#59`, multi-planar IOSurface fix `40f4c93`, HDMI unplug fix `#68`, and Vulkan NVK / OpenGL Zink WSI `#80`, installed in `/Library/Extensions/` + AuxKC)
 - Native RTX 3060 hardware PWM brightness slider **and hardware `F5`/`F6` keys** (`AppleBacklightDisplay`, `BrightnessPanel = EDP0`, `OSTP -> XOST` `TPOS=0x70` / `EC0.OSTY=0x06`, `_Q11`/`_Q12` → `PEGP.EDP0`)
 - Internal `2560×1440` panel at `165Hz` + HiDPI scaling
 - Modern Standby (`S0ixSleep`) sleep/wake on AC and Battery (~15–25s pre-sleep transition)
 - CPU cooling & Boost/EPP tuning (`AMDZenPM` + `zenpm_ctl.c`)
-- Intel AX210 Wi-Fi (`ForbiddenItlwm` `v0.8.0` + PR `#196` `DVACT_WAKEUP` retry + on-demand AWDL) & Bluetooth (`BTLEAdvFixup` `v0.9.15` + PR `#212` COW + `-btleadvlemouse`)
+- Intel AX210 Wi-Fi (`ForbiddenItlwm` `v0.8.0` + PR `#196` `DVACT_WAKEUP` retry + on-demand AWDL + `AirPodsMode` from PR `#178`) & Bluetooth (`BTLEAdvFixup` `v0.9.15` + PR `#212` COW + `-btleadvlemouse`)
 - Realtek ALC257 speakers & 3.5mm combo jack (auto-recovered after S0ix wake)
 - Realtek RTL8111 Ethernet (`v3.0.2`)
-- Lenovo EC/WMI sensors, Conservation Mode, FnLock & Custom Mode (`0xFF`) via `ReYogaSMC`
-- Clean `ExpressCard.menu` suppression via `built-in = <01>` on `GPP0` (`PciRoot(0x1)/Pci(0x1,0x1)`), `PEGP` (`.../Pci(0x0,0x0)`), and `HDAU` (`.../Pci(0x0,0x1)`) plus `pci-supports-link-change`
+- Lenovo EC/WMI sensors, Conservation Mode, FnLock & Custom Mode (`0xFF`) via `ReYogaSMC` `v2.2.3` ([`feat/legion-gen7-custom-mode`](https://github.com/Ce1lo/ReYogaSMC/tree/feat/legion-gen7-custom-mode)) and companion app [`LegionToolkit-macOS` `v1.2.0`](https://github.com/Ce1lo/LegionToolkit-macOS) (live GPU telemetry, integrated Auto HiDPI & scroll-flip, GitHub update check)
 
 ### Caveats / Notes
 - **S0ix power draw:** Modern Standby on Rembrandt draws ~`4.2 W` SoC package power (~`6–7 W` total system estimate). **Do not use `debug.s0ix.amd_cstate=2`** (causes wake hangs on this firmware).
-- **External display hotplug:** Hotplugging an external monitor while macOS is running can trigger `WindowServer` crashes in `NVDriver`; connect the monitor before booting.
+- **External display hotplug:** An external HDMI unplug topology fix (`#68`, [`fix/hdmi-unplug-topology`](https://github.com/Ce1lo/NVDriver/tree/fix/hdmi-unplug-topology)) is included in `legion/mega-7936f1f-metal4-rt-av1` and pending field testing.
+- **`ExpressCard.menu` menu bar icon:** Even with `built-in = <01>` on `GPP0`/`PEGP`/`HDAU`, `IOPCIFamily` overrides it to `<00>` because `GPP0` hardware sets `IOPCIHotPlug = Yes`. Simply `Cmd+drag` the icon off the menu bar (or hide it with Ice / Hidden Bar).
 - **ACPI Root Path:** Because `PCI0._UID` is `1` on this laptop, `DeviceProperties` paths use **`PciRoot(0x1)/...`**, **not** `PciRoot(0x0)/...`.
 - **Dual-boot safety:** Keep Windows' separate EFI partition (`SYSTEM_DRV`) untouched.
 
