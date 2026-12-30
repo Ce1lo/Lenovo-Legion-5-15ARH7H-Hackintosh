@@ -150,10 +150,20 @@
 			<dict>
 				<key>port-count</key>
 				<data>
-				AAAAAA==
+				AQAAAA==
 				</data>
 				<key>ports</key>
-				<dict/>
+				<dict>
+					<key>HS01</key>
+					<dict>
+						<key>UsbConnector</key>
+						<integer>255</integer>
+						<key>port</key>
+						<data>
+						AQAAAA==
+						</data>
+					</dict>
+				</dict>
 			</dict>
 		</dict>
 		<key>XHC2</key>
@@ -172,10 +182,20 @@
 			<dict>
 				<key>port-count</key>
 				<data>
-				AAAAAA==
+				AQAAAA==
 				</data>
 				<key>ports</key>
-				<dict/>
+				<dict>
+					<key>HS01</key>
+					<dict>
+						<key>UsbConnector</key>
+						<integer>255</integer>
+						<key>port</key>
+						<data>
+						AQAAAA==
+						</data>
+					</dict>
+				</dict>
 			</dict>
 		</dict>
 		<key>XHC3</key>

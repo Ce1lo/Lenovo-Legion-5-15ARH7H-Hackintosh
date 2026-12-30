@@ -39,7 +39,11 @@ Real macOS screenshots captured directly from this Lenovo Legion 5 15ARH7H (pers
   - Routes EC brightness queries `_Q11`/`_Q12` → `\_SB.PCI0.GPP0.PEGP.EDP0` (`0x87`/`0x86`) + `VPC0` (`0x80`).
   - Surgically renames `\OSTP` → `\XOST` to set `\TPOS = 0x70` and `EC0.OSTY = 0x06` (Win10/11 OS mode) on Darwin only — leaving `OSTB`/`HPET._STA`, global `_OSI`, S0ix, and Windows untouched — so Lenovo's EC emits `_Q11`/`_Q12` for hardware **`F5`/`F6` keys** (verified live: `BrightnessPanel = EDP0`, smooth native macOS brightness HUD).
 - **Working Modern Standby (`S0ixSleep`)** on **AC and Battery** (`wait=2`, `amd_cstate=1`, `safety=0`, `ec_wake=15,32`), turning off power-mode LED and waking cleanly via power button (`_Q32`) or lid open (`_Q15`).
-- **CPU Cooling & Zen 3+ Power Management** via `AMDZenPM.kext` (`EPP = 200`) + [`Scripts/zenpm_ctl.c`](Scripts/zenpm_ctl.c) userspace helper for live Boost/EPP switching (dropping idle temps from ~`67°C / 25 W` to ~`45–50°C / 10–13 W`).
+- **CPU Cooling & Zen 3+ Power Management** via tuned `AMDZenPM.kext` (`EPP = 200`, `GovernorPeriodMs = 20`, `UtilHeadroomPct = 112`, `UpThreshold = 85`, `DownThreshold = 25`, `IdleThresholdUs = 30`) + [`Scripts/zenpm_ctl.c`](Scripts/zenpm_ctl.c) userspace helper for live Boost/EPP switching (`CC6` ~`80–84%`, pkg power dropped `39.6 W → 26.1 W` on idle/light load).
+- **4-Zone RGB Keyboard Fix** via `ITE8295Interface1Block.kext` (blocks `IOUSBHostInterface@1` on `048d:c975`, eliminating `0xe00002ed` errors so ReportID `0xCC` works in `LegionToolkit-macOS`).
+- **False `ExpressCard.menu` Menubar Icon Fixed** via macOS Tahoe `IOPCIFamily` `IOPCIIsHotplugPort` patch (`0x21 → 0x00`), suppressing false `IOPCIHotPlug`/`IOPCIEjectable` flags on AMD Root Ports (`GPP0@1,1` and `GP11@3,1`).
+- **Clean Boot Logo & Zero Red Flash** via `ResizeAppleGpuBars = 8` (`256 MiB`, removing `nvrmbar1=max` floating progress sliver) and `NVDisplayHeadEngine` pre-update framebuffer clear (`Ce1lo/NVDriver` `legion/mega-5ad475b-20261230`).
+- **Native Vulkan 1.4 (`nvkmd_darwin`) + OpenGL 4.6 (Zink/CGL)** & `-march=znver3` userspace (`NVMTLDriver` / `NVAir2Nak` / `NVVADriver`, WindowServer CBC compression, burst-gated adaptive GPU P-state boost `nvrmboost=apps` / `nvrmboost_thresh=8`).
 - **Intel AX210 Wi-Fi, AWDL / AirDrop & Bluetooth** via [`Ce1lo/ForbiddenItlwm`](https://github.com/Ce1lo/ForbiddenItlwm) (`v0.8.0` + PR `#196` `DVACT_WAKEUP` retry) + `BTLEAdvFixup` (`v0.9.15` + PR `#212` process-private COW `SIGBUS` fix + `-btleadvlemouse`) + `IntelBluetoothFirmware` + `BlueToolFixup` + optional [`Scripts/legion_bt_reset.c`](Scripts/legion_bt_reset.c).
 - **Realtek RTL8111 Ethernet (`v3.0.2`)**.
 - **Lenovo EC/WMI Telemetry & Custom Mode (`0xFF`)** via [`Ce1lo/ReYogaSMC`](https://github.com/Ce1lo/ReYogaSMC) (`IdeaVPC`) and companion Universal macOS app [`Ce1lo/LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS).
@@ -68,7 +72,10 @@ Real macOS screenshots captured directly from this Lenovo Legion 5 15ARH7H (pers
 ## What Works & Known Caveats
 
 ### Working
-- RTX 3060 Laptop 6GB Metal 4 acceleration (`NVDriver` [`legion/mega-7936f1f-metal4-rt-av1`](https://github.com/Ce1lo/NVDriver/tree/legion/mega-7936f1f-metal4-rt-av1): Metal 4 PR `#49`, Metal 3 Ray Tracing `#78`, AV1 NVDEC HW decode `#42`/`#50`, WindowServer priority `#56`, Preemption `#57`, VRAM pool `#60`/`#59`, multi-planar IOSurface fix `40f4c93`, HDMI unplug fix `#68`, and Vulkan NVK / OpenGL Zink WSI `#80`, installed in `/Library/Extensions/` + AuxKC)
+- RTX 3060 Laptop 6GB Metal 4 acceleration (`NVDriver` [`legion/mega-5ad475b-20261230`](https://github.com/Ce1lo/NVDriver/tree/legion/mega-5ad475b-20261230): ABI v2, `-march=znver3` userspace, WindowServer CBC VRAM compression, burst-gated adaptive GPU boost `nvrmboost=apps`, boot red-flash fix, and installed Vulkan 1.4 NVK + OpenGL 4.6 Zink/CGL at `/Library/NVDriver/nvk/`)
+- 4-Zone RGB keyboard (`ITE8295Interface1Block.kext` unblocking ReportID `0xCC` with 0 `0xe00002ed` errors)
+- Smart LoDPI↔HiDPI switching via [`LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS) (`bootLoDPIThenHiDPI` + opt-in `batteryLoDPISaver`)
+- No false `ExpressCard.menu` ("Power off Card") menubar icon (`IOPCIIsHotplugPort` Tahoe patch verified: `ExpressCard NOT loaded!`)
 - Native RTX 3060 hardware PWM brightness slider **and hardware `F5`/`F6` keys** (`AppleBacklightDisplay`, `BrightnessPanel = EDP0`, `OSTP -> XOST` `TPOS=0x70` / `EC0.OSTY=0x06`, `_Q11`/`_Q12` → `PEGP.EDP0`)
 - Internal `2560×1440` panel at `165Hz` + HiDPI scaling
 - Modern Standby (`S0ixSleep`) sleep/wake on AC and Battery (~15–25s pre-sleep transition)
@@ -81,7 +88,8 @@ Real macOS screenshots captured directly from this Lenovo Legion 5 15ARH7H (pers
 ### Caveats / Notes
 - **S0ix power draw:** Modern Standby on Rembrandt draws ~`4.2 W` SoC package power (~`6–7 W` total system estimate). **Do not use `debug.s0ix.amd_cstate=2`** (causes wake hangs on this firmware).
 - **External display hotplug:** An external HDMI unplug topology fix (`#68`, [`fix/hdmi-unplug-topology`](https://github.com/Ce1lo/NVDriver/tree/fix/hdmi-unplug-topology)) is included in `legion/mega-7936f1f-metal4-rt-av1` and pending field testing.
-- **`ExpressCard.menu` menu bar icon:** Even with `built-in = <01>` on `GPP0`/`PEGP`/`HDAU`, `IOPCIFamily` overrides it to `<00>` because `GPP0` hardware sets `IOPCIHotPlug = Yes`. Simply `Cmd+drag` the icon off the menu bar (or hide it with Ice / Hidden Bar).
+- **`ExpressCard.menu` menu bar icon (FIXED):** Fixed at kernel root cause via `Kernel -> Patch` `Legion5 | IOPCIIsHotplugPort | Suppress false ExpressCard hotplug on AMD Root Ports | 26.0+` (`83e04041bc21000000 → 83e04041bc00000000` on `com.apple.iokit.IOPCIFamily`, Tahoe `25.0.0–25.99.99`).
+- **Chromium / Electron GPU acceleration:** Ensure `ANGLE_FEATURE_OVERRIDES_DISABLED=disableMetalOnNvidia` is set before launching apps (`com.lzhoang2801.nvdriver.angle.plist` + `~/.zshrc`). If an app auto-reopens too early at login and falls back to `--use-gl=disabled`, quit (`Cmd+Q`) and reopen it once.
 - **ACPI Root Path:** Because `PCI0._UID` is `1` on this laptop, `DeviceProperties` paths use **`PciRoot(0x1)/...`**, **not** `PciRoot(0x0)/...`.
 - **Dual-boot safety:** Keep Windows' separate EFI partition (`SYSTEM_DRV`) untouched.
 
