@@ -89,7 +89,26 @@ Real macOS screenshots captured directly from this Lenovo Legion 5 15ARH7H (pers
 - **S0ix power draw:** Modern Standby on Rembrandt draws ~`4.2 W` SoC package power (~`6–7 W` total system estimate). **Do not use `debug.s0ix.amd_cstate=2`** (causes wake hangs on this firmware).
 - **External display hotplug:** An external HDMI unplug topology fix (`#68`, [`fix/hdmi-unplug-topology`](https://github.com/Ce1lo/NVDriver/tree/fix/hdmi-unplug-topology)) is included in `legion/mega-7936f1f-metal4-rt-av1` and pending field testing.
 - **`ExpressCard.menu` menu bar icon (FIXED):** Fixed at kernel root cause via `Kernel -> Patch` `Legion5 | IOPCIIsHotplugPort | Suppress false ExpressCard hotplug on AMD Root Ports | 26.0+` (`83e04041bc21000000 → 83e04041bc00000000` on `com.apple.iokit.IOPCIFamily`, Tahoe `25.0.0–25.99.99`).
-- **Chromium / Electron GPU acceleration:** Ensure `ANGLE_FEATURE_OVERRIDES_DISABLED=disableMetalOnNvidia` is set before launching apps (`com.lzhoang2801.nvdriver.angle.plist` + `~/.zshrc`). If an app auto-reopens too early at login and falls back to `--use-gl=disabled`, quit (`Cmd+Q`) and reopen it once.
+- **Chromium / Electron GPU acceleration:** Ensure `ANGLE_FEATURE_OVERRIDES_DISABLED=disableMetalOnNvidia` is set before launching apps (`com.lzhoang2801.nvdriver.angle.plist` + `~/.zshrc`), dropping `gpu-process` from ~`91–100%` software CPU down to `10.4%` Metal GPU CPU. If an app auto-reopens too early at login and falls back to `--use-gl=disabled`, quit (`Cmd+Q`) and reopen it once.
+
+---
+
+## Benchmarks (Before vs After Optimization)
+
+Real measurements captured on this Lenovo Legion 5 15ARH7H (`macOS Tahoe 26.7.4 / 25G429`, `1728×972 @165Hz HiDPI`, backing `3456×1944`):
+
+| Metric | Phase 0 Baseline | Post-Optimization (Verified) |
+|---|---|---|
+| **Antigravity `gpu-process`** | `--use-gl=disabled` (`91–100%` CPU) | Metal GPU (`10.4%` avg CPU, `86 MB` RSS — **~9× lower**) |
+| **CPU `CC6` Residency (`EPP=32`)** | `68.8%` | `78.5%` avg (peak `83.4%`) |
+| **CPU Package Power (`EPP=32`)** | `39.6 W` | `33.0 W` avg (`-16.7%`, min `29.0 W`) |
+| **Metal `3456×1944` HiDPI Render** | *(not measured)* | **`513.8 FPS`** (`1.946 ms/frame`, 200 frames, 0 resets) |
+| **MPS GEMM `2048×2048` (FP16 / FP32)** | `144.9 ms` / `109.0 ms` | Best **`135.6 ms` / `100.2 ms`** *(median `141.7 / 111.6 ms` live; Phase 3 idle `131.3 / 91.6 ms`)* |
+| **Vulkan 1.4 (`nvkmd_darwin`)** | Not installed | **PASS** (`0.42s`, 7/7 suites, 1500 GPFIFO chains, 0 deadlocks) |
+| **OpenGL 4.6 (`Zink` / `NVK`)** | Not installed | **PASS** (`0.86s`, `GL 4.6 / GLSL 4.60`, `RGBA=(51,153,204,255)`) |
+| **4-Zone RGB (`048d:c975`)** | `0xe00002ed` errors | **`0` errors** (`ITE8295Interface1Block.kext`, ReportID `0xCC`) |
+| **Menubar `ExpressCard.menu`** | Shown ("Power off Card") | **Removed** (`IOPCIIsHotplugPort` patch, `NOT loaded`) |
+| **Boot Red Flash / GPU Resets** | Red flash on boot | **0 red flash**, `NVChannelResetGen = 0` |
 - **ACPI Root Path:** Because `PCI0._UID` is `1` on this laptop, `DeviceProperties` paths use **`PciRoot(0x1)/...`**, **not** `PciRoot(0x0)/...`.
 - **Dual-boot safety:** Keep Windows' separate EFI partition (`SYSTEM_DRV`) untouched.
 
@@ -120,7 +139,7 @@ Real macOS screenshots captured directly from this Lenovo Legion 5 15ARH7H (pers
 ├── EFI/                              # Sanitized OpenCore EFI folder
 │   └── OC/
 │       ├── ACPI/                     # Compiled SSDTs (incl. SSDT-NBCI-BL.aml)
-│       ├── Kexts/                    # Bundled kexts (AMDZenPM EPP=200 tuned)
+│       ├── Kexts/                    # Bundled kexts (AMDZenPM tuned, ITE8295Interface1Block.kext)
 │       └── config.plist              # Sanitized config (PciRoot(0x1), ACPI patches)
 ├── ACPI-Source/                      # Readable ASL sources (.dsl)
 │   ├── SSDT-GPRW.dsl                 # Suppress instant-wake GPEs

@@ -39,7 +39,11 @@ Bộ OpenCore EFI đã được làm sạch thông tin cá nhân, kèm mã ngu�
   - Định tuyến truy vấn độ sáng EC `_Q11`/`_Q12` → `\_SB.PCI0.GPP0.PEGP.EDP0` (`0x87`/`0x86`) + `VPC0` (`0x80`).
   - Đổi tên có chọn lọc `\OSTP` → `\XOST` để đặt `\TPOS = 0x70` và `EC0.OSTY = 0x06` (chế độ OS Win10/11) chỉ trên Darwin — giữ nguyên `OSTB`/`HPET._STA`, `_OSI` toàn cục, S0ix và Windows — giúp EC của Lenovo phát `_Q11`/`_Q12` khi bấm **phím cứng `F5`/`F6`** (đã kiểm chứng thực tế: `BrightnessPanel = EDP0`, HUD độ sáng macOS gốc mượt mà).
 - **Modern Standby (`S0ixSleep`) hoạt động ổn định** trên cả **sạc AC và pin** (`wait=2`, `amd_cstate=1`, `safety=0`, `ec_wake=15,32`), tắt đèn nút nguồn đúng cách và wake sạch bằng nút nguồn (`_Q32`) hoặc mở nắp (`_Q15`).
-- **Tản nhiệt CPU & quản lý điện năng Zen 3+** qua `AMDZenPM.kext` (`EPP = 200`) + công cụ userspace [`Scripts/zenpm_ctl.c`](Scripts/zenpm_ctl.c) để bật/tắt Boost và đổi EPP trực tiếp (giảm nhiệt độ idle từ khoảng `67°C / 25 W` xuống `45–50°C / 10–13 W`).
+- **Tản nhiệt CPU & quản lý điện năng Zen 3+** qua `AMDZenPM.kext` đã tinh chỉnh (`EPP = 200`, `GovernorPeriodMs = 20`, `UtilHeadroomPct = 112`, `UpThreshold = 85`, `DownThreshold = 25`, `IdleThresholdUs = 30`) + công cụ userspace [`Scripts/zenpm_ctl.c`](Scripts/zenpm_ctl.c) (`CC6` ~`78.5–84.5%`, điện năng package giảm `39.6 W → 26.1–33.0 W`).
+- **Fix bàn phím RGB 4 vùng** qua `ITE8295Interface1Block.kext` (chặn `IOUSBHostInterface@1` trên `048d:c975`, xóa sạch lỗi `0xe00002ed` để ReportID `0xCC` hoạt động trong `LegionToolkit-macOS`).
+- **Ẩn vĩnh viễn icon `ExpressCard.menu` giả trên thanh Menu Bar** qua patch `IOPCIFamily` `IOPCIIsHotplugPort` cho macOS Tahoe (`0x21 → 0x00`), chặn cờ `IOPCIHotPlug`/`IOPCIEjectable` sai trên AMD Root Port (`GPP0@1,1` và `GP11@3,1`).
+- **Logo boot sạch & hết hẳn nháy đỏ** qua `ResizeAppleGpuBars = 8` (`256 MiB`, bỏ `nvrmbar1=max` gây nhảy thanh tiến trình) và pre-clear framebuffer trong `NVDisplayHeadEngine` (`Ce1lo/NVDriver` `legion/mega-5ad475b-20261230`).
+- **Vulkan 1.4 (`nvkmd_darwin`) + OpenGL 4.6 (Zink/CGL)** & userspace `-march=znver3` (`NVMTLDriver` / `NVAir2Nak` / `NVVADriver`, WindowServer CBC compression, adaptive GPU P-state boost `nvrmboost=apps` / `nvrmboost_thresh=8`).
 - **Wi-Fi Intel AX210, AWDL / AirDrop & Bluetooth** qua [`Ce1lo/ForbiddenItlwm`](https://github.com/Ce1lo/ForbiddenItlwm) (`v0.8.0` + PR `#196` `DVACT_WAKEUP` retry) + `BTLEAdvFixup` (`v0.9.15` + PR `#212` sửa lỗi `SIGBUS` bằng process-private COW + `-btleadvlemouse`) + `IntelBluetoothFirmware` + `BlueToolFixup` + công cụ tùy chọn [`Scripts/legion_bt_reset.c`](Scripts/legion_bt_reset.c).
 - **LAN Ethernet Realtek RTL8111 (`v3.0.2`)**.
 - **Cảm biến Lenovo EC/WMI & Custom Mode (`0xFF`)** qua [`Ce1lo/ReYogaSMC`](https://github.com/Ce1lo/ReYogaSMC) (`IdeaVPC`) và ứng dụng macOS Universal [`Ce1lo/LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS).
@@ -68,7 +72,10 @@ Bộ OpenCore EFI đã được làm sạch thông tin cá nhân, kèm mã ngu�
 ## Tính năng hoạt động & Lưu ý
 
 ### Đã hoạt động tốt
-- Tăng tốc đồ họa Metal 4 trên RTX 3060 Laptop 6GB (`NVDriver` [`legion/mega-7936f1f-metal4-rt-av1`](https://github.com/Ce1lo/NVDriver/tree/legion/mega-7936f1f-metal4-rt-av1): Metal 4 PR `#49`, Metal 3 Ray Tracing `#78`, giải mã phần cứng AV1 NVDEC `#42`/`#50`, ưu tiên GPU WindowServer `#56`, Preemption `#57`, VRAM pool `#60`/`#59`, fix multi-planar IOSurface `40f4c93`, fix rút HDMI `#68`, và Vulkan NVK / OpenGL Zink WSI `#80`, cài vào `/Library/Extensions/` + AuxKC)
+- Tăng tốc đồ họa Metal 4 trên RTX 3060 Laptop 6GB (`NVDriver` [`legion/mega-5ad475b-20261230`](https://github.com/Ce1lo/NVDriver/tree/legion/mega-5ad475b-20261230): ABI v2, userspace `-march=znver3`, WindowServer CBC VRAM compression, adaptive GPU boost `nvrmboost=apps`, fix nháy đỏ boot, kèm Vulkan 1.4 NVK + OpenGL 4.6 Zink/CGL cài tại `/Library/NVDriver/nvk/`)
+- Bàn phím RGB 4 vùng (`ITE8295Interface1Block.kext` mở khóa ReportID `0xCC`, 0 lỗi `0xe00002ed`)
+- Smart LoDPI↔HiDPI qua [`LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS) (`bootLoDPIThenHiDPI` + `batteryLoDPISaver` tùy chọn)
+- Không còn icon `ExpressCard.menu` ("Power off Card") giả trên Menu Bar (patch Tahoe `IOPCIIsHotplugPort`, đã verify `ExpressCard NOT loaded!`)
 - Thanh trượt độ sáng PWM phần cứng gốc của RTX 3060 **và phím cứng `F5`/`F6`** (`AppleBacklightDisplay`, `BrightnessPanel = EDP0`, `OSTP -> XOST` `TPOS=0x70` / `EC0.OSTY=0x06`, `_Q11`/`_Q12` → `PEGP.EDP0`)
 - Màn hình trong `2560×1440` ở `165Hz` + HiDPI scale
 - Modern Standby (`S0ixSleep`) sleep/wake trên cả sạc AC và pin (thời gian chuyển trước khi sleep ~15–25 giây)
@@ -81,7 +88,27 @@ Bộ OpenCore EFI đã được làm sạch thông tin cá nhân, kèm mã ngu�
 ### Lưu ý / Hạn chế đã biết
 - **Điện năng khi S0ix:** Modern Standby trên Rembrandt tiêu thụ ~`4.2 W` công suất package SoC (ước tính ~`6–7 W` toàn hệ thống). **Không dùng `debug.s0ix.amd_cstate=2`** (gây treo khi wake trên firmware này).
 - **Cắm nóng màn hình ngoài:** Đã tích hợp bản vá topology rút HDMI (`#68`, [`fix/hdmi-unplug-topology`](https://github.com/Ce1lo/NVDriver/tree/fix/hdmi-unplug-topology)) vào `legion/mega-7936f1f-metal4-rt-av1` để test thực tế sau reboot.
-- **Icon `ExpressCard.menu` trên thanh Menu Bar:** Dù đã đặt `built-in = <01>` trên `GPP0`/`PEGP`/`HDAU`, `IOPCIFamily` vẫn ghi đè về `<00>` do phần cứng `GPP0` báo `IOPCIHotPlug = Yes`. Chỉ cần giữ `Cmd + kéo` icon ra khỏi thanh menu (hoặc ẩn bằng Ice / Hidden Bar).
+- **Icon `ExpressCard.menu` trên thanh Menu Bar (ĐÃ SỬA GỐC):** Đã xử lý triệt để ở kernel bằng patch `Kernel -> Patch` `Legion5 | IOPCIIsHotplugPort | Suppress false ExpressCard hotplug on AMD Root Ports | 26.0+` (`83e04041bc21000000 → 83e04041bc00000000` trên `com.apple.iokit.IOPCIFamily`, Tahoe `25.0.0–25.99.99`).
+- **Tăng tốc GPU cho app Chromium / Electron:** Cần có `ANGLE_FEATURE_OVERRIDES_DISABLED=disableMetalOnNvidia` trước khi app mở (`com.lzhoang2801.nvdriver.angle.plist` + `~/.zshrc`). Nếu macOS tự mở lại app quá sớm lúc login và rớt về `--use-gl=disabled`, chỉ cần thoát hẳn (`Cmd+Q`) rồi mở lại 1 lần là bật Metal GPU (~giảm ~9× CPU cho `gpu-process`).
+
+---
+
+## Đo đạc hiệu năng (Trước & Sau tối ưu)
+
+Số liệu thực tế đo trên Lenovo Legion 5 15ARH7H (`macOS Tahoe 26.7.4 / 25G429`, `1728×972 @165Hz HiDPI`, backing `3456×1944`):
+
+| Hạng mục | Phase 0 Baseline | Sau tối ưu (Đã verify) |
+|---|---|---|
+| **Antigravity `gpu-process`** | `--use-gl=disabled` (`91–100%` CPU) | Metal GPU (`10.4%` CPU TB, `86 MB` RSS — **nhẹ hơn ~9×**) |
+| **CPU `CC6` Residency (`EPP=32`)** | `68.8%` | `78.5%` TB (đỉnh `83.4%`) |
+| **Công suất CPU Package (`EPP=32`)** | `39.6 W` | `33.0 W` TB (`-16.7%`, thấp nhất `29.0 W`) |
+| **Metal `3456×1944` HiDPI Render** | *(chưa đo)* | **`513.8 FPS`** (`1.946 ms/frame`, 200 frame, 0 reset) |
+| **MPS GEMM `2048×2048` (FP16 / FP32)** | `144.9 ms` / `109.0 ms` | Tốt nhất **`135.6 ms` / `100.2 ms`** *(median `141.7 / 111.6 ms` khi desktop chạy; Phase 3 idle `131.3 / 91.6 ms`)* |
+| **Vulkan 1.4 (`nvkmd_darwin`)** | Chưa cài | **PASS** (`0.42s`, 7/7 suite, 1500 GPFIFO chain, 0 deadlock) |
+| **OpenGL 4.6 (`Zink` / `NVK`)** | Chưa cài | **PASS** (`0.86s`, `GL 4.6 / GLSL 4.60`, `RGBA=(51,153,204,255)`) |
+| **RGB 4 vùng (`048d:c975`)** | Lỗi `0xe00002ed` | **`0` lỗi** (`ITE8295Interface1Block.kext`, ReportID `0xCC`) |
+| **Icon `ExpressCard.menu`** | Hiện "Power off Card" | **Ẩn vĩnh viễn** (`IOPCIIsHotplugPort`, `NOT loaded`) |
+| **Nháy đỏ boot / GPU Reset** | Nháy đỏ khi boot | **0 nháy đỏ**, `NVChannelResetGen = 0` |
 - **Đường dẫn ACPI Root:** Do `PCI0._UID` trên máy này là `1`, mọi đường dẫn trong `DeviceProperties` phải dùng **`PciRoot(0x1)/...`**, **không** phải `PciRoot(0x0)/...`.
 - **An toàn Dual-boot:** Giữ nguyên phân vùng EFI riêng của Windows (`SYSTEM_DRV`), không chỉnh sửa.
 
@@ -112,7 +139,7 @@ Bộ OpenCore EFI đã được làm sạch thông tin cá nhân, kèm mã ngu�
 ├── EFI/                              # Thư mục OpenCore EFI đã làm sạch thông tin
 │   └── OC/
 │       ├── ACPI/                     # Các file SSDT đã biên dịch (gồm SSDT-NBCI-BL.aml)
-│       ├── Kexts/                    # Các kext đi kèm (AMDZenPM đã tinh chỉnh EPP=200)
+│       ├── Kexts/                    # Các kext đi kèm (AMDZenPM đã tinh chỉnh, ITE8295Interface1Block.kext)
 │       └── config.plist              # Config đã làm sạch (PciRoot(0x1), ACPI patches)
 ├── ACPI-Source/                      # Mã nguồn ASL dễ đọc (.dsl)
 │   ├── SSDT-GPRW.dsl                 # Chặn các GPE gây tự wake ngay lập tức
