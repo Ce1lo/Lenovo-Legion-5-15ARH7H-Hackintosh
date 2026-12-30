@@ -3075,7 +3075,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>ipc_control_port_options=0 alcid=18 shda-lang=en revcpu=1 -btleadv -itlawdlcoexprobe -itlawdliface -itlawdlnativeup -itlawdlcoexrx -itlawdlcoextx -itlawdlcoexmulti -itlawdlcoexdata -itlawdlmitx -itlawdlelicit -itlawdlcaps -itlawdlsvcmerge -itlawdlawsync itlawdlintcoal=4 -itlawdlcoexbatx -itlawdlcoexpeerpause itlawdltxqueue=4096 -btleadvlemouse alcverbs=1 -rbgpuoff -reycpupower -itlawdlondemand -itlawdlcoexsamephy -itlwmlidwake nvrmboost=apps</string>
+				<string>ipc_control_port_options=0 alcid=18 shda-lang=en revcpu=1 -btleadv -itlawdlcoexprobe -itlawdliface -itlawdlnativeup -itlawdlcoexrx -itlawdlcoextx -itlawdlcoexmulti -itlawdlcoexdata -itlawdlmitx -itlawdlelicit -itlawdlcaps -itlawdlsvcmerge -itlawdlawsync itlawdlintcoal=4 -itlawdlcoexbatx -itlawdlcoexpeerpause itlawdltxqueue=4096 -btleadvlemouse alcverbs=1 -rbgpuoff -reycpupower -itlawdlondemand -itlawdlcoexsamephy -itlwmlidwake nvrmboost=apps nvrmbar1=max</string>
 				<key>csr-active-config</key>
 				<data>
 				QwoAAA==
