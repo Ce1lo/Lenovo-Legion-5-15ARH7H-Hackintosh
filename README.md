@@ -38,7 +38,8 @@ Real macOS screenshots captured directly from this Lenovo Legion 5 15ARH7H (pers
   - Fixes Lenovo's `NBCI` `Arg2 == 0x14` (`GETBACKLIGHT`) returning `Package (0x20)` with trailing uninitialized elements by returning a tight `Package (0x07)` (Darwin-only).
   - Routes EC brightness queries `_Q11`/`_Q12` → `\_SB.PCI0.GPP0.PEGP.EDP0` (`0x87`/`0x86`) + `VPC0` (`0x80`).
   - Surgically renames `\OSTP` → `\XOST` to set `\TPOS = 0x70` and `EC0.OSTY = 0x06` (Win10/11 OS mode) on Darwin only — leaving `OSTB`/`HPET._STA`, global `_OSI`, S0ix, and Windows untouched — so Lenovo's EC emits `_Q11`/`_Q12` for hardware **`F5`/`F6` keys** (verified live: `BrightnessPanel = EDP0`, smooth native macOS brightness HUD).
-- **Working Modern Standby (`S0ixSleep`)** on **AC and Battery** (`wait=2`, `amd_cstate=1`, `safety=0`, `ec_wake=15,32`), turning off power-mode LED and waking cleanly via power button (`_Q32`) or lid open (`_Q15`).
+- **Working Modern Standby (`S0ixSleep`)** on **AC and Battery** ([`Ce1lo/S0ixSleep`](https://github.com/Ce1lo/S0ixSleep/tree/feat/amd-rembrandt-s0ix) `31488b8`: `wait=2`, `amd_cstate=2` CC6 `core_mw = 0 mW`, `period=250`, `dark_quiet=1`, `d3=35:00.0,03:00.0`, `l12=00:01.2,00:02.4,00:02.2`, `amd_pmc=1` SMU `69.63.79` `OS_HINT`, `safety=0`, `ec_wake=15,32`), turning off power-mode LED and waking cleanly via power button (`_Q32`) or lid open (`_Q15`).
+- **True Hardware Optimus `D3cold` in Sleep (`nvrmd3=cold`)** via [`Ce1lo/NVDriver`](https://github.com/Ce1lo/NVDriver/tree/feat/nvrmd3-s0ix-sleep) (`38dc965`) — cuts RTX 3060 power during S0ix (`~27.8 W` / `43.4%/h` → `~6.5 W` / `~10%/h`, saving **`~21 W`**) and exposes non-root runtime sysctls `debug.nvrm.boost_mode` (`0`=Eco, `1`=Always, `2`=Apps) and `debug.nvrm.d3_mode` (`0`=Off, `1`=D3hot, `2`=D3cold).
 - **CPU Cooling & Zen 3+ Power Management** via tuned `AMDZenPM.kext` (`EPP = 200`, `GovernorPeriodMs = 20`, `UtilHeadroomPct = 112`, `UpThreshold = 85`, `DownThreshold = 25`, `IdleThresholdUs = 30`) + [`Scripts/zenpm_ctl.c`](Scripts/zenpm_ctl.c) userspace helper for live Boost/EPP switching (`CC6` ~`80–84%`, pkg power dropped `39.6 W → 26.1 W` on idle/light load).
 - **4-Zone RGB Keyboard Fix** via `ITE8295Interface1Block.kext` (blocks `IOUSBHostInterface@1` on `048d:c975`, eliminating `0xe00002ed` errors so ReportID `0xCC` works in `LegionToolkit-macOS`).
 - **False `ExpressCard.menu` Menubar Icon Fixed** via macOS Tahoe `IOPCIFamily` `IOPCIIsHotplugPort` patch (`0x21 → 0x00`), suppressing false `IOPCIHotPlug`/`IOPCIEjectable` flags on AMD Root Ports (`GPP0@1,1` and `GP11@3,1`).
@@ -72,21 +73,21 @@ Real macOS screenshots captured directly from this Lenovo Legion 5 15ARH7H (pers
 ## What Works & Known Caveats
 
 ### Working
-- RTX 3060 Laptop 6GB Metal 4 acceleration (`NVDriver` [`legion/mega-5ad475b-20261230`](https://github.com/Ce1lo/NVDriver/tree/legion/mega-5ad475b-20261230): ABI v2, `-march=znver3` userspace, WindowServer CBC VRAM compression, burst-gated adaptive GPU boost `nvrmboost=apps`, boot red-flash fix, and installed Vulkan 1.4 NVK + OpenGL 4.6 Zink/CGL at `/Library/NVDriver/nvk/`)
+- RTX 3060 Laptop 6GB Metal 4 acceleration (`NVDriver` [`feat/nvrmd3-s0ix-sleep`](https://github.com/Ce1lo/NVDriver/tree/feat/nvrmd3-s0ix-sleep) `38dc965`: Optimus `D3cold` saving ~`21 W` in sleep, runtime `debug.nvrm.boost_mode`/`d3_mode` sysctls, ABI v2, `-march=znver3` userspace, WindowServer CBC VRAM compression, burst-gated adaptive GPU boost `nvrmboost=apps`, boot red-flash fix, and installed Vulkan 1.4 NVK + OpenGL 4.6 Zink/CGL at `/Library/NVDriver/nvk/`)
 - 4-Zone RGB keyboard (`ITE8295Interface1Block.kext` unblocking ReportID `0xCC` with 0 `0xe00002ed` errors)
 - Smart LoDPI↔HiDPI switching via [`LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS) (`bootLoDPIThenHiDPI` + opt-in `batteryLoDPISaver`)
 - No false `ExpressCard.menu` ("Power off Card") menubar icon (`IOPCIIsHotplugPort` Tahoe patch verified: `ExpressCard NOT loaded!`)
 - Native RTX 3060 hardware PWM brightness slider **and hardware `F5`/`F6` keys** (`AppleBacklightDisplay`, `BrightnessPanel = EDP0`, `OSTP -> XOST` `TPOS=0x70` / `EC0.OSTY=0x06`, `_Q11`/`_Q12` → `PEGP.EDP0`)
 - Internal `2560×1440` panel at `165Hz` + HiDPI scaling (including `1920×1080 HiDPI @ 165Hz` via `3840×2160` override)
-- Modern Standby (`S0ixSleep`) sleep/wake on AC and Battery (~15–25s pre-sleep transition)
+- Modern Standby (`S0ixSleep`) sleep/wake on AC and Battery (`amd_cstate=2` CC6 `core_mw = 0 mW`, `period=250`, `d3=35:00.0,03:00.0`, `l12=3/3` PCIe links, `amd_pmc=1` SMU `69.63.79` `OS_HINT`, ~`3.65 W` SoC package power)
 - CPU cooling & Boost/EPP tuning (`AMDZenPM` + `zenpm_ctl.c`)
 - Intel AX210 Wi-Fi (`ForbiddenItlwm` `v0.8.0` + PR `#196` `DVACT_WAKEUP` retry + on-demand AWDL + `AirPodsMode` from PR `#178`) & Bluetooth (`BTLEAdvFixup` `v0.9.15` + PR `#212` COW + `-btleadvlemouse`)
 - Realtek ALC257 speakers & 3.5mm combo jack (auto-recovered after S0ix wake)
 - Realtek RTL8111 Ethernet (`v3.0.2`)
-- Lenovo EC/WMI sensors, Conservation Mode, FnLock, Custom Mode (`0xFF`), and CPU/GPU limits via `ReYogaSMC` `v2.2.4` ([`feat/legion-cpu-limit-writes`](https://github.com/Ce1lo/ReYogaSMC/tree/feat/legion-cpu-limit-writes), PCI `17aa:3afe` `pci_matched`; upstream read-only diagnostics [PR `#28`](https://github.com/hoaug-tran/ReYogaSMC/pull/28) merged, profile-gated CPU write [PR `#30`](https://github.com/hoaug-tran/ReYogaSMC/pull/30) **approved** with 5/5 `82RD` hardware tests passed) and companion app [`LegionToolkit-macOS` `v2.1.0`](https://github.com/Ce1lo/LegionToolkit-macOS) (rebuilt on `ReYogaSMCApp` GPL-2.0-only with 2-tier colored MenuBar telemetry & SwiftUI popover, `Fn+Q` Custom `0xFF` hook + colored HUD, AMDZenPM Sub-Profiles, Display HiDPI/Hz/Overdrive, hybrid ScrollFlip, and Caffeinate)
+- Lenovo EC/WMI sensors, Conservation Mode, FnLock, Custom Mode (`0xFF`), and CPU/GPU limits via `ReYogaSMC` `v2.2.4` ([`feat/legion-cpu-limit-writes`](https://github.com/Ce1lo/ReYogaSMC/tree/feat/legion-cpu-limit-writes), PCI `17aa:3afe` `pci_matched`; upstream read-only diagnostics [PR `#28`](https://github.com/hoaug-tran/ReYogaSMC/pull/28) merged, profile-gated CPU write [PR `#30`](https://github.com/hoaug-tran/ReYogaSMC/pull/30) **merged** `99429f0` with 5/5 `82RD` hardware tests passed) and companion app [`LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS) (`74748c7`: integrated **NVIDIA** telemetry/control tab, **Auto-Eco on Battery** 60Hz HiDPI + GPU Eco, Lighting tab deadlock fix, 2-tier colored MenuBar telemetry & SwiftUI popover, `Fn+Q` Custom `0xFF` hook + colored HUD, AMDZenPM Sub-Profiles, Display HiDPI/Hz/Overdrive, hybrid ScrollFlip, and Caffeinate)
 
 ### Caveats / Notes
-- **S0ix power draw:** Modern Standby on Rembrandt draws ~`4.2 W` SoC package power (~`6–7 W` total system estimate). **Do not use `debug.s0ix.amd_cstate=2`** (causes wake hangs on this firmware).
+- **S0ix power draw:** Modern Standby on Rembrandt with `D3cold` + `amd_cstate=2` + `d3` + `3× l12` + `amd_pmc=1` drops `core_mw` to **`0 mW`** and SoC package power to ~**`3.65 W`** (`~6.5 W` total battery drain vs `~27.8 W` baseline before `nvrmd3=cold`). Remaining uncore draw is largely driven by attached USB hubs/dongles and un-gated FCH blocks.
 - **External display hotplug:** An external HDMI unplug topology fix (`#68`, [`fix/hdmi-unplug-topology`](https://github.com/Ce1lo/NVDriver/tree/fix/hdmi-unplug-topology)) is included in `legion/mega-7936f1f-metal4-rt-av1` and pending field testing.
 - **`ExpressCard.menu` menu bar icon (FIXED):** Fixed at kernel root cause via `Kernel -> Patch` `Legion5 | IOPCIIsHotplugPort | Suppress false ExpressCard hotplug on AMD Root Ports | 26.0+` (`83e04041bc21000000 → 83e04041bc00000000` on `com.apple.iokit.IOPCIFamily`, Tahoe `25.0.0–25.99.99`).
 - **Chromium / Electron GPU acceleration:** Ensure `ANGLE_FEATURE_OVERRIDES_DISABLED=disableMetalOnNvidia` is set before launching apps (`com.lzhoang2801.nvdriver.angle.plist` + `~/.zshrc`), dropping `gpu-process` from ~`91–100%` software CPU down to `10.4%` Metal GPU CPU. If an app auto-reopens too early at login and falls back to `--use-gl=disabled`, quit (`Cmd+Q`) and reopen it once.
@@ -108,6 +109,8 @@ Real measurements captured on this Lenovo Legion 5 15ARH7H (`macOS Tahoe 26.7.4 
 | **OpenGL 4.6 (`Zink` / `NVK`)** | Not installed | **PASS** (`0.86s`, `GL 4.6 / GLSL 4.60`, `RGBA=(51,153,204,255)`) |
 | **4-Zone RGB (`048d:c975`)** | `0xe00002ed` errors | **`0` errors** (`ITE8295Interface1Block.kext`, ReportID `0xCC`) |
 | **Menubar `ExpressCard.menu`** | Shown ("Power off Card") | **Removed** (`IOPCIIsHotplugPort` patch, `NOT loaded`) |
+| **S0ix Sleep Battery Drain** | `~27.8 W` (`43.4%/h`, no `nvrmd3`) | **`~6.5 W`** (`~10%/h`, Optimus `D3cold` — **`~21 W` saved**) |
+| **S0ix `core_mw` / `pkg_mw` / `l12`** | `79 mW` / `4256 mW` / `0/3` | **`0 mW`** (`amd_cstate=2` CC6) / **`3661 mW`** (`amd_pmc=1`) / **`3/3` links** |
 | **Boot Red Flash / GPU Resets** | Red flash on boot | **0 red flash**, `NVChannelResetGen = 0` |
 - **ACPI Root Path:** Because `PCI0._UID` is `1` on this laptop, `DeviceProperties` paths use **`PciRoot(0x1)/...`**, **not** `PciRoot(0x0)/...`.
 - **Dual-boot safety:** Keep Windows' separate EFI partition (`SYSTEM_DRV`) untouched.
@@ -198,7 +201,7 @@ clang -O2 Scripts/legion_bt_reset.c -framework IOKit -framework CoreFoundation -
 - [ForbiddenItlwm](https://github.com/Ce1lo/ForbiddenItlwm) (fork of [`retropineaple/ForbiddenItlwm`](https://github.com/retropineaple/ForbiddenItlwm))
 - [ReYogaSMC](https://github.com/Ce1lo/ReYogaSMC) — Lenovo EC/WMI kext & VirtualSMC plugin
 - [LegionToolkit-macOS](https://github.com/Ce1lo/LegionToolkit-macOS) — Universal macOS menu bar & dashboard utility for Lenovo Legion laptops
-- `S0ixSleep` (`io.github.vikenzo196.S0ixSleep`) — Modern Standby on AMD Rembrandt
+- [S0ixSleep](https://github.com/Ce1lo/S0ixSleep) (`io.github.vikenzo196.S0ixSleep`) — Modern Standby on AMD Rembrandt (`d3`, `l12`, CC6, `amd_pmc` SMU `OS_HINT`)
 - `AMDZenPM` (`com.dinovn.AMDZenPM`) — Zen 3+ EPP/Boost power management
 - `SimpleHDA` (`cn.laobamac.SimpleHDA`) — macOS Tahoe audio support
 - `VoodooI2C` / `VoodooI2CHID` — Precision touchpad support

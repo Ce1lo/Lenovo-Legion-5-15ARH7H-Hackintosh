@@ -38,7 +38,8 @@ Bộ OpenCore EFI đã được làm sạch thông tin cá nhân, kèm mã ngu�
   - Khắc phục lỗi `NBCI` `Arg2 == 0x14` (`GETBACKLIGHT`) của Lenovo trả về `Package (0x20)` kèm phần tử thừa chưa khởi tạo bằng cách trả về `Package (0x07)` gọn chuẩn (chỉ áp dụng cho Darwin).
   - Định tuyến truy vấn độ sáng EC `_Q11`/`_Q12` → `\_SB.PCI0.GPP0.PEGP.EDP0` (`0x87`/`0x86`) + `VPC0` (`0x80`).
   - Đổi tên có chọn lọc `\OSTP` → `\XOST` để đặt `\TPOS = 0x70` và `EC0.OSTY = 0x06` (chế độ OS Win10/11) chỉ trên Darwin — giữ nguyên `OSTB`/`HPET._STA`, `_OSI` toàn cục, S0ix và Windows — giúp EC của Lenovo phát `_Q11`/`_Q12` khi bấm **phím cứng `F5`/`F6`** (đã kiểm chứng thực tế: `BrightnessPanel = EDP0`, HUD độ sáng macOS gốc mượt mà).
-- **Modern Standby (`S0ixSleep`) hoạt động ổn định** trên cả **sạc AC và pin** (`wait=2`, `amd_cstate=1`, `safety=0`, `ec_wake=15,32`), tắt đèn nút nguồn đúng cách và wake sạch bằng nút nguồn (`_Q32`) hoặc mở nắp (`_Q15`).
+- **Modern Standby (`S0ixSleep`) hoạt động ổn định** trên cả **sạc AC và pin** ([`Ce1lo/S0ixSleep`](https://github.com/Ce1lo/S0ixSleep/tree/feat/amd-rembrandt-s0ix) `31488b8`: `wait=2`, `amd_cstate=2` CC6 `core_mw = 0 mW`, `period=250`, `dark_quiet=1`, `d3=35:00.0,03:00.0`, `l12=00:01.2,00:02.4,00:02.2`, `amd_pmc=1` SMU `69.63.79` `OS_HINT`, `safety=0`, `ec_wake=15,32`), tắt đèn nút nguồn đúng cách và wake sạch bằng nút nguồn (`_Q32`) hoặc mở nắp (`_Q15`).
+- **Optimus `D3cold` phần cứng thật khi ngủ (`nvrmd3=cold`)** qua [`Ce1lo/NVDriver`](https://github.com/Ce1lo/NVDriver/tree/feat/nvrmd3-s0ix-sleep) (`38dc965`) — cắt nguồn RTX 3060 khi S0ix (`~27.8 W` / `43.4%/h` → `~6.5 W` / `~10%/h`, tiết kiệm **`~21 W`**) và mở 2 runtime sysctl không cần `sudo`: `debug.nvrm.boost_mode` (`0`=Eco, `1`=Always, `2`=Apps) và `debug.nvrm.d3_mode` (`0`=Off, `1`=D3hot, `2`=D3cold).
 - **Tản nhiệt CPU & quản lý điện năng Zen 3+** qua `AMDZenPM.kext` đã tinh chỉnh (`EPP = 200`, `GovernorPeriodMs = 20`, `UtilHeadroomPct = 112`, `UpThreshold = 85`, `DownThreshold = 25`, `IdleThresholdUs = 30`) + công cụ userspace [`Scripts/zenpm_ctl.c`](Scripts/zenpm_ctl.c) (`CC6` ~`78.5–84.5%`, điện năng package giảm `39.6 W → 26.1–33.0 W`).
 - **Fix bàn phím RGB 4 vùng** qua `ITE8295Interface1Block.kext` (chặn `IOUSBHostInterface@1` trên `048d:c975`, xóa sạch lỗi `0xe00002ed` để ReportID `0xCC` hoạt động trong `LegionToolkit-macOS`).
 - **Ẩn vĩnh viễn icon `ExpressCard.menu` giả trên thanh Menu Bar** qua patch `IOPCIFamily` `IOPCIIsHotplugPort` cho macOS Tahoe (`0x21 → 0x00`), chặn cờ `IOPCIHotPlug`/`IOPCIEjectable` sai trên AMD Root Port (`GPP0@1,1` và `GP11@3,1`).
@@ -72,21 +73,21 @@ Bộ OpenCore EFI đã được làm sạch thông tin cá nhân, kèm mã ngu�
 ## Tính năng hoạt động & Lưu ý
 
 ### Đã hoạt động tốt
-- Tăng tốc đồ họa Metal 4 trên RTX 3060 Laptop 6GB (`NVDriver` [`legion/mega-5ad475b-20261230`](https://github.com/Ce1lo/NVDriver/tree/legion/mega-5ad475b-20261230): ABI v2, userspace `-march=znver3`, WindowServer CBC VRAM compression, adaptive GPU boost `nvrmboost=apps`, fix nháy đỏ boot, kèm Vulkan 1.4 NVK + OpenGL 4.6 Zink/CGL cài tại `/Library/NVDriver/nvk/`)
+- Tăng tốc đồ họa Metal 4 trên RTX 3060 Laptop 6GB (`NVDriver` [`feat/nvrmd3-s0ix-sleep`](https://github.com/Ce1lo/NVDriver/tree/feat/nvrmd3-s0ix-sleep) `38dc965`: Optimus `D3cold` tiết kiệm ~`21 W` khi sleep, runtime sysctl `debug.nvrm.boost_mode`/`d3_mode`, ABI v2, userspace `-march=znver3`, WindowServer CBC VRAM compression, adaptive GPU boost `nvrmboost=apps`, fix nháy đỏ boot, kèm Vulkan 1.4 NVK + OpenGL 4.6 Zink/CGL cài tại `/Library/NVDriver/nvk/`)
 - Bàn phím RGB 4 vùng (`ITE8295Interface1Block.kext` mở khóa ReportID `0xCC`, 0 lỗi `0xe00002ed`)
 - Smart LoDPI↔HiDPI qua [`LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS) (`bootLoDPIThenHiDPI` + `batteryLoDPISaver` tùy chọn)
 - Không còn icon `ExpressCard.menu` ("Power off Card") giả trên Menu Bar (patch Tahoe `IOPCIIsHotplugPort`, đã verify `ExpressCard NOT loaded!`)
 - Thanh trượt độ sáng PWM phần cứng gốc của RTX 3060 **và phím cứng `F5`/`F6`** (`AppleBacklightDisplay`, `BrightnessPanel = EDP0`, `OSTP -> XOST` `TPOS=0x70` / `EC0.OSTY=0x06`, `_Q11`/`_Q12` → `PEGP.EDP0`)
 - Màn hình trong `2560×1440` ở `165Hz` + HiDPI scale (kể cả `1920×1080 HiDPI @ 165Hz` qua override `3840×2160`)
-- Modern Standby (`S0ixSleep`) sleep/wake trên cả sạc AC và pin (thời gian chuyển trước khi sleep ~15–25 giây)
+- Modern Standby (`S0ixSleep`) sleep/wake trên cả sạc AC và pin (`amd_cstate=2` CC6 `core_mw = 0 mW`, `period=250`, `d3=35:00.0,03:00.0`, `l12=3/3` link PCIe, `amd_pmc=1` SMU `69.63.79` `OS_HINT`, ~`3.65 W` SoC package)
 - Tản nhiệt CPU & tùy chỉnh Boost/EPP (`AMDZenPM` + `zenpm_ctl.c`)
 - Wi-Fi Intel AX210 (`ForbiddenItlwm` `v0.8.0` + PR `#196` `DVACT_WAKEUP` retry + AWDL theo nhu cầu + `AirPodsMode` từ PR `#178`) & Bluetooth (`BTLEAdvFixup` `v0.9.15` + PR `#212` COW + `-btleadvlemouse`)
 - Loa ngoài & cổng combo 3.5mm Realtek ALC257 (tự khôi phục sau khi wake từ S0ix)
 - LAN Ethernet Realtek RTL8111 (`v3.0.2`)
-- Cảm biến Lenovo EC/WMI, Conservation Mode (giữ pin), FnLock, Custom Mode (`0xFF`) và giới hạn CPU/GPU qua `ReYogaSMC` `v2.2.4` ([`feat/legion-cpu-limit-writes`](https://github.com/Ce1lo/ReYogaSMC/tree/feat/legion-cpu-limit-writes), khớp PCI `17aa:3afe` `pci_matched`; [PR `#28`](https://github.com/hoaug-tran/ReYogaSMC/pull/28) đã merge, [PR `#30`](https://github.com/hoaug-tran/ReYogaSMC/pull/30) ghi CPU limits theo profile đã được **approve** kèm 5/5 bài test phần cứng `82RD`) và app [`LegionToolkit-macOS` `v2.1.0`](https://github.com/Ce1lo/LegionToolkit-macOS) (xây lại trên nền `ReYogaSMCApp` GPL-2.0-only kèm MenuBar 2 tầng có icon & màu + Popover SwiftUI, hook `Fn+Q` Custom `0xFF` + popup màu, AMDZenPM Sub-Profiles, HiDPI/Hz/Overdrive, ScrollFlip hybrid và Caffeinate)
+- Cảm biến Lenovo EC/WMI, Conservation Mode (giữ pin), FnLock, Custom Mode (`0xFF`) và giới hạn CPU/GPU qua `ReYogaSMC` `v2.2.4` ([`feat/legion-cpu-limit-writes`](https://github.com/Ce1lo/ReYogaSMC/tree/feat/legion-cpu-limit-writes), khớp PCI `17aa:3afe` `pci_matched`; [PR `#28`](https://github.com/hoaug-tran/ReYogaSMC/pull/28) đã merge, [PR `#30`](https://github.com/hoaug-tran/ReYogaSMC/pull/30) ghi CPU limits theo profile **đã merge** `99429f0` kèm 5/5 bài test phần cứng `82RD`) và app [`LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS) (`74748c7`: thêm tab **NVIDIA** telemetry/điều khiển trực tiếp, **Auto-Eco khi dùng pin** 60Hz HiDPI + GPU Eco, sửa deadlock tab Lighting, MenuBar 2 tầng có icon & màu + Popover SwiftUI, hook `Fn+Q` Custom `0xFF` + popup màu, AMDZenPM Sub-Profiles, HiDPI/Hz/Overdrive, ScrollFlip hybrid và Caffeinate)
 
 ### Lưu ý / Hạn chế đã biết
-- **Điện năng khi S0ix:** Modern Standby trên Rembrandt tiêu thụ ~`4.2 W` công suất package SoC (ước tính ~`6–7 W` toàn hệ thống). **Không dùng `debug.s0ix.amd_cstate=2`** (gây treo khi wake trên firmware này).
+- **Điện năng khi S0ix:** Modern Standby trên Rembrandt với `D3cold` + `amd_cstate=2` + `d3` + `3× l12` + `amd_pmc=1` hạ `core_mw` xuống **`0 mW`** và công suất package SoC xuống ~**`3.65 W`** (tổng mức hao pin còn ~`6.5 W` so với `~27.8 W` trước khi có `nvrmd3=cold`). Phần điện năng uncore còn lại chủ yếu do USB hub/dongle ngoài và các khối FCH chưa gate.
 - **Cắm nóng màn hình ngoài:** Đã tích hợp bản vá topology rút HDMI (`#68`, [`fix/hdmi-unplug-topology`](https://github.com/Ce1lo/NVDriver/tree/fix/hdmi-unplug-topology)) vào `legion/mega-7936f1f-metal4-rt-av1` để test thực tế sau reboot.
 - **Icon `ExpressCard.menu` trên thanh Menu Bar (ĐÃ SỬA GỐC):** Đã xử lý triệt để ở kernel bằng patch `Kernel -> Patch` `Legion5 | IOPCIIsHotplugPort | Suppress false ExpressCard hotplug on AMD Root Ports | 26.0+` (`83e04041bc21000000 → 83e04041bc00000000` trên `com.apple.iokit.IOPCIFamily`, Tahoe `25.0.0–25.99.99`).
 - **Tăng tốc GPU cho app Chromium / Electron:** Cần có `ANGLE_FEATURE_OVERRIDES_DISABLED=disableMetalOnNvidia` trước khi app mở (`com.lzhoang2801.nvdriver.angle.plist` + `~/.zshrc`). Nếu macOS tự mở lại app quá sớm lúc login và rớt về `--use-gl=disabled`, chỉ cần thoát hẳn (`Cmd+Q`) rồi mở lại 1 lần là bật Metal GPU (~giảm ~9× CPU cho `gpu-process`).
@@ -108,6 +109,8 @@ Số liệu thực tế đo trên Lenovo Legion 5 15ARH7H (`macOS Tahoe 26.7.4 /
 | **OpenGL 4.6 (`Zink` / `NVK`)** | Chưa cài | **PASS** (`0.86s`, `GL 4.6 / GLSL 4.60`, `RGBA=(51,153,204,255)`) |
 | **RGB 4 vùng (`048d:c975`)** | Lỗi `0xe00002ed` | **`0` lỗi** (`ITE8295Interface1Block.kext`, ReportID `0xCC`) |
 | **Icon `ExpressCard.menu`** | Hiện "Power off Card" | **Ẩn vĩnh viễn** (`IOPCIIsHotplugPort`, `NOT loaded`) |
+| **Hao pin khi ngủ S0ix** | `~27.8 W` (`43.4%/h`, chưa có `nvrmd3`) | **`~6.5 W`** (`~10%/h`, Optimus `D3cold` — **tiết kiệm `~21 W`**) |
+| **S0ix `core_mw` / `pkg_mw` / `l12`** | `79 mW` / `4256 mW` / `0/3` | **`0 mW`** (`amd_cstate=2` CC6) / **`3661 mW`** (`amd_pmc=1`) / **`3/3` link** |
 | **Nháy đỏ boot / GPU Reset** | Nháy đỏ khi boot | **0 nháy đỏ**, `NVChannelResetGen = 0` |
 - **Đường dẫn ACPI Root:** Do `PCI0._UID` trên máy này là `1`, mọi đường dẫn trong `DeviceProperties` phải dùng **`PciRoot(0x1)/...`**, **không** phải `PciRoot(0x0)/...`.
 - **An toàn Dual-boot:** Giữ nguyên phân vùng EFI riêng của Windows (`SYSTEM_DRV`), không chỉnh sửa.
@@ -198,7 +201,7 @@ clang -O2 Scripts/legion_bt_reset.c -framework IOKit -framework CoreFoundation -
 - [ForbiddenItlwm](https://github.com/Ce1lo/ForbiddenItlwm) (bản fork từ [`retropineaple/ForbiddenItlwm`](https://github.com/retropineaple/ForbiddenItlwm))
 - [ReYogaSMC](https://github.com/Ce1lo/ReYogaSMC) — Lenovo EC/WMI kext & VirtualSMC plugin
 - [LegionToolkit-macOS](https://github.com/Ce1lo/LegionToolkit-macOS) — Ứng dụng thanh menu & bảng điều khiển macOS Universal cho laptop Lenovo Legion
-- `S0ixSleep` (`io.github.vikenzo196.S0ixSleep`) — Modern Standby trên AMD Rembrandt
+- [S0ixSleep](https://github.com/Ce1lo/S0ixSleep) (`io.github.vikenzo196.S0ixSleep`) — Modern Standby trên AMD Rembrandt (`d3`, `l12`, CC6, `amd_pmc` SMU `OS_HINT`)
 - `AMDZenPM` (`com.dinovn.AMDZenPM`) — Quản lý điện năng EPP/Boost cho Zen 3+
 - `SimpleHDA` (`cn.laobamac.SimpleHDA`) — Hỗ trợ âm thanh trên macOS Tahoe
 - `VoodooI2C` / `VoodooI2CHID` — Hỗ trợ touchpad Precision
