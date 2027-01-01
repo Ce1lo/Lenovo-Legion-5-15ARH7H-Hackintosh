@@ -33,13 +33,18 @@ Real macOS screenshots captured directly from this Lenovo Legion 5 15ARH7H (pers
 
 ## Key Highlights
 
-- **RTX 3060 Laptop 6GB — Full Metal 4 Acceleration** via [`Ce1lo/NVDriver`](https://github.com/Ce1lo/NVDriver) (`NVRMOpen.kext` + `NVGeForce.kext` in AuxKC).
+- **RTX 3060 Laptop 6GB — Full Metal 4 Acceleration** via [`Ce1lo/NVDriver`](https://github.com/Ce1lo/NVDriver/tree/feat/nvrmd3-s0ix-sleep) (`620.85.02` + PR `#93–#96`, `NVRMOpen.kext` + `NVGeForce.kext` in AuxKC, native HDMI/DP audio via `NVHDADevice`, **`130 W` TGP** via `nvrmtgp=1`, **`0.085s` / `141.24 iter/s`** Metal FMA x12 — `+79.3%` over `80 W` baseline).
+- **Dual-GPU Mode Switcher (`RTX 3060` ↔ `Radeon 660M` Hybrid):**
+  - **Radeon 660M (`Metal 3`)** via [`Ce1lo/Radeonized`](https://github.com/Ce1lo/Radeonized/tree/feat/legion-82rd) (`v2.0.2` + `165 Hz` native scheduler tick fix `6065 µs`, `1 GB UMA` clearing `33.75 MB` fragmentation errors).
+  - **[`Ce1lo/LegionDGPUOff`](https://github.com/Ce1lo/LegionDGPUOff)** (`1.0.0`): powers off RTX 3060 (`01:00.0`) into Optimus `D3cold` (`VID 0xFFFF`, `GSTA 0`) *only* when `-nvrmoff` is set — drops battery draw from **`-59.25 W` → `-42.84 W` (`660M`) → `-21.76 W` (`660M` + `LegionDGPUOff`, `49.4°C`, `-37.49 W` / `-63.3%`!)**.
+  - **1-Click Switcher** inside [`Ce1lo/LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS) (`3004737`, `scripts/legion-gpu-mode.sh`) toggling `config.plist`, `DeviceProperties`, `RembrandtGPU.kext`, `LegionDGPUOff.kext`, `boot-args`, and `s0ix-arm.sh` `d3=` symmetrically.
 - **True Native RTX 3060 PWM Hardware Brightness (`AppleBacklightDisplay` + working `F5`/`F6` keys)** via [`ACPI-Source/SSDT-NBCI-BL.dsl`](ACPI-Source/SSDT-NBCI-BL.dsl):
   - Fixes Lenovo's `NBCI` `Arg2 == 0x14` (`GETBACKLIGHT`) returning `Package (0x20)` with trailing uninitialized elements by returning a tight `Package (0x07)` (Darwin-only).
   - Routes EC brightness queries `_Q11`/`_Q12` → `\_SB.PCI0.GPP0.PEGP.EDP0` (`0x87`/`0x86`) + `VPC0` (`0x80`).
   - Surgically renames `\OSTP` → `\XOST` to set `\TPOS = 0x70` and `EC0.OSTY = 0x06` (Win10/11 OS mode) on Darwin only — leaving `OSTB`/`HPET._STA`, global `_OSI`, S0ix, and Windows untouched — so Lenovo's EC emits `_Q11`/`_Q12` for hardware **`F5`/`F6` keys** (verified live: `BrightnessPanel = EDP0`, smooth native macOS brightness HUD).
 - **Working Modern Standby (`S0ixSleep`)** on **AC and Battery** ([`Ce1lo/S0ixSleep`](https://github.com/Ce1lo/S0ixSleep/tree/feat/amd-rembrandt-s0ix) `31488b8`: `wait=2`, `amd_cstate=2` CC6 `core_mw = 0 mW`, `period=250`, `dark_quiet=1`, `d3=35:00.0,03:00.0`, `l12=00:01.2,00:02.4,00:02.2`, `amd_pmc=1` SMU `69.63.79` `OS_HINT`, `safety=0`, `ec_wake=15,32`), turning off power-mode LED and waking cleanly via power button (`_Q32`) or lid open (`_Q15`).
-- **True Hardware Optimus `D3cold` in Sleep (`nvrmd3=cold`)** via [`Ce1lo/NVDriver`](https://github.com/Ce1lo/NVDriver/tree/feat/nvrmd3-s0ix-sleep) (`38dc965`) — cuts RTX 3060 power during S0ix (`~27.8 W` / `43.4%/h` → `~6.5 W` / `~10%/h`, saving **`~21 W`**) and exposes non-root runtime sysctls `debug.nvrm.boost_mode` (`0`=Eco, `1`=Always, `2`=Apps) and `debug.nvrm.d3_mode` (`0`=Off, `1`=D3hot, `2`=D3cold).
+- **True Hardware Optimus `D3cold` in Sleep (`nvrmd3=cold`)** via [`Ce1lo/NVDriver`](https://github.com/Ce1lo/NVDriver/tree/feat/nvrmd3-s0ix-sleep) (`30b458c`; upstream PR [`lzhoang2801/NVDriver#101`](https://github.com/lzhoang2801/NVDriver/pull/101) for `#81`) — cuts RTX 3060 power during S0ix (`~27.8 W` / `43.4%/h` → `~6.5 W` / `~10%/h`, saving **`~21 W`**) and exposes runtime sysctls `debug.nvrm.boost_mode` (`0`=Eco, `1`=Always, `2`=Apps) and `debug.nvrm.d3_mode` (`0`=Off, `1`=D3hot, `2`=D3cold).
+- **CPU Performance Unlock (`ReYogaSMC v2.2.4-beta.1`):** Hardware-tested on `82RD` (diagnostics submitted to `hoaug-tran/ReYogaSMC#29`); custom fan curve & writing sustained/peak limits (`60/70 W`) unlocks Ryzen 5 6600H from EC `25 W` fallback cap (`12T: 2.279s / 2.66 GHz` → **`0.658s / 4.10 GHz / 50.9 W` — `3.46×` faster**).
 - **CPU Cooling & Zen 3+ Power Management** via tuned `AMDZenPM.kext` (`EPP = 200`, `GovernorPeriodMs = 20`, `UtilHeadroomPct = 112`, `UpThreshold = 85`, `DownThreshold = 25`, `IdleThresholdUs = 30`) + [`Scripts/zenpm_ctl.c`](Scripts/zenpm_ctl.c) userspace helper for live Boost/EPP switching (`CC6` ~`80–84%`, pkg power dropped `39.6 W → 26.1 W` on idle/light load).
 - **4-Zone RGB Keyboard Fix** via `ITE8295Interface1Block.kext` (blocks `IOUSBHostInterface@1` on `048d:c975`, eliminating `0xe00002ed` errors so ReportID `0xCC` works in `LegionToolkit-macOS`).
 - **False `ExpressCard.menu` Menubar Icon Fixed** via macOS Tahoe `IOPCIFamily` `IOPCIIsHotplugPort` patch (`0x21 → 0x00`), suppressing false `IOPCIHotPlug`/`IOPCIEjectable` flags on AMD Root Ports (`GPP0@1,1` and `GP11@3,1`).
@@ -109,6 +114,9 @@ Real measurements captured on this Lenovo Legion 5 15ARH7H (`macOS Tahoe 26.7.4 
 | **OpenGL 4.6 (`Zink` / `NVK`)** | Not installed | **PASS** (`0.86s`, `GL 4.6 / GLSL 4.60`, `RGBA=(51,153,204,255)`) |
 | **4-Zone RGB (`048d:c975`)** | `0xe00002ed` errors | **`0` errors** (`ITE8295Interface1Block.kext`, ReportID `0xCC`) |
 | **Menubar `ExpressCard.menu`** | Shown ("Power off Card") | **Removed** (`IOPCIIsHotplugPort` patch, `NOT loaded`) |
+| **GPU `nvrmtgp=1` Metal FMA x12** | `0.152s` (`78.77 iter/s`, `80 W`, `apps`) | **`0.085s` (`141.24 iter/s`, `130 W`, `620.85.02` — `+79.3%`)** |
+| **CPU `12T` (`cpu_bench.py`)** | `2.279s` (`2.66 GHz`, `25 W`, `EPP=200`) | **`0.658s` (`4.10 GHz`, `50.9 W`, `EPP=0` — `3.46×`)** |
+| **Battery Draw (Unplugged, Light)** | `-59.25 W` (`RTX 3060`, `165Hz`, `69.1°C`) | **`-21.76 W` (`660M` + `LegionDGPUOff`, `60Hz`, `49.4°C` — `-63.3%`)** |
 | **S0ix Sleep Battery Drain** | `~27.8 W` (`43.4%/h`, no `nvrmd3`) | **`~6.5 W`** (`~10%/h`, Optimus `D3cold` — **`~21 W` saved**) |
 | **S0ix `core_mw` / `pkg_mw` / `l12`** | `79 mW` / `4256 mW` / `0/3` | **`0 mW`** (`amd_cstate=2` CC6) / **`3661 mW`** (`amd_pmc=1`) / **`3/3` links** |
 | **Boot Red Flash / GPU Resets** | Red flash on boot | **0 red flash**, `NVChannelResetGen = 0` |
