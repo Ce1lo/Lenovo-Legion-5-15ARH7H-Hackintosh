@@ -33,7 +33,18 @@ Bộ OpenCore EFI đã được làm sạch thông tin cá nhân, kèm mã ngu�
 
 ## Điểm nổi bật
 
-- **RTX 3060 Laptop 6GB — Tăng tốc Metal 4 đầy đủ** thông qua [`Ce1lo/NVDriver`](https://github.com/Ce1lo/NVDriver) (`NVRMOpen.kext` + `NVGeForce.kext` nằm trong AuxKC).
+- **RTX 3060 Laptop 6GB — Tăng tốc Metal 4 đầy đủ + Giải mã phần cứng AV1** thông qua [`Ce1lo/NVDriver`](https://github.com/Ce1lo/NVDriver/tree/mega/9e3601a-all-prs) (`mega/9e3601a-all-prs` `974122f`: upstream `master 9e3601a` PR `#97–#100` gồm AV1 `NVVideoDecodeMask=11` + PR `#87–#91`, `#80`, `#101`, `NVRMOpen.kext` + `NVGeForce.kext` trong AuxKC, âm thanh HDMI/DP gốc qua `NVHDADevice`, **`130 W` TGP** qua `nvrmtgp=1`, **`0.085s` / `140.79 iter/s`** Metal FMA x12 — `+78.7%` so với mức `80 W`, 0 lỗi crash `WindowServer`).
+- **NVK Vulkan `1.4.368` + OpenGL 4.6 Zink (ABI v2) với Async Present Ring:**
+  - Thay thế cơ chế cấp phát/đồng bộ mỗi frame trong `nvk_darwin_wsi.mm` & `nvk_zink_frontend.c` bằng `PresentRing` bất đồng bộ 2 slot, cache userptr `IOSurfaceID` có `CFRetain`, `nvk_wsi_drain_zink` khi thu hồi swapchain (xóa lỗi `Xid 31 FAULT_PTE` khi chuyển fullscreen↔borderless), và deferred fence ring 2 slot.
+  - Đã test thực tế trên **Minecraft `26.4.1` NeoForge (`ChillCraft` 70+ mod + `Sodium 0.9.4 + Iris 1.12.5 + DistantHorizons`)** qua OpenGL 4.6 Zink (`mesa_glthread=true`, `MESA_NO_ERROR=true`, `-Xmx6144M`): 0 crash / 0 Xid, `~60 FPS` với shader ComplementaryUnbound Medium, `~120+ FPS` không shader.
+  - *(Lưu ý: 2 lỗi upstream ghi nhận khi test — `nvair2nir` thiếu `air.write_texture_2d.device_coherent.v4f32` qua MoltenVK, và `Xid 13 Misaligned Address @ 0xc81ab60` trên MC `26.4.1` RenderPearl native Vulkan.)*
+- **Chuyển đổi 2 chế độ GPU (`RTX 3060` ↔ `Radeon 660M` Hybrid):**
+  - **Radeon 660M (`Metal 3`)** qua [`Ce1lo/Radeonized`](https://github.com/Ce1lo/Radeonized/tree/feat/legion-82rd) (`v2.0.2` + sửa nhịp scheduler gốc `165 Hz` `6065 µs`, `1 GB UMA` hết lỗi phân mảnh `33.75 MB`).
+  - **[`Ce1lo/LegionDGPUOff`](https://github.com/Ce1lo/LegionDGPUOff)** (`1.0.0`): tắt nguồn RTX 3060 (`01:00.0`) về Optimus `D3cold` (`VID 0xFFFF`, `GSTA 0`) *chỉ* khi có `-nvrmoff` — giảm ăn pin từ **`-59.25 W` → `-42.84 W` (`660M`) → `-21.76 W` (`660M` + `LegionDGPUOff`, `49.4°C`, giảm `-37.49 W` / `-63.3%`)**.
+- **Chuyển mode 1 chạm & HUD Project Mode kiểu Win+P (`⌃⌥P`)** trong [`Ce1lo/LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS) (`5f62565`):
+  - Chuyển đổi Dual-GPU (`scripts/legion-gpu-mode.sh`) tự động đồng bộ `config.plist`, `DeviceProperties`, `RembrandtGPU.kext`, `LegionDGPUOff.kext`, `boot-args`, và `d3=` trong `s0ix-arm.sh`.
+  - **HUD Project Mode kiểu Windows `Win+P` (`⌃⌥P`)** kèm hotkey điều hướng Carbon tạm thời (`↑/↓/Tab/Enter/Space/Esc`), 4 chế độ (**Chỉ màn laptop / Nhân đôi / Mở rộng / Chỉ màn rời**), ngắt kết nối hẳn màn trong (`CGSConfigureDisplayEnabled(false)` + `dsyp=0` cắt buffer HiDPI `3840×2160` và khóa chuột), tự nối lại khi rút màn rời, và lưu vĩnh viễn vị trí `(x, y)` + màn chính theo `vendor-model-serial`.
+  - Giãn chu kỳ polling telemetry (`2s → 4s` AC, `8s` pin) giảm CPU app **`15.2% → 1.2–4.1%`**, kèm lưu ý ghim lại `CDHash` cho `FanAuthorization` khi chỉnh quạt custom (`4600 RPM`).
 - **Chỉnh độ sáng phần cứng PWM gốc trên RTX 3060 (`AppleBacklightDisplay` + phím cứng `F5`/`F6` hoạt động)** thông qua [`ACPI-Source/SSDT-NBCI-BL.dsl`](ACPI-Source/SSDT-NBCI-BL.dsl):
   - Khắc phục lỗi `NBCI` `Arg2 == 0x14` (`GETBACKLIGHT`) của Lenovo trả về `Package (0x20)` kèm phần tử thừa chưa khởi tạo bằng cách trả về `Package (0x07)` gọn chuẩn (chỉ áp dụng cho Darwin).
   - Định tuyến truy vấn độ sáng EC `_Q11`/`_Q12` → `\_SB.PCI0.GPP0.PEGP.EDP0` (`0x87`/`0x86`) + `VPC0` (`0x80`).
@@ -45,7 +56,7 @@ Bộ OpenCore EFI đã được làm sạch thông tin cá nhân, kèm mã ngu�
 - **Ẩn vĩnh viễn icon `ExpressCard.menu` giả trên thanh Menu Bar** qua patch `IOPCIFamily` `IOPCIIsHotplugPort` cho macOS Tahoe (`0x21 → 0x00`), chặn cờ `IOPCIHotPlug`/`IOPCIEjectable` sai trên AMD Root Port (`GPP0@1,1` và `GP11@3,1`).
 - **Logo boot sạch, hết hẳn nháy đỏ & Full BAR1** qua `ResizeAppleGpuBars = 8` + `nvrmbar1=max` (`NVBar1Length = 8 GB`, `NVBar1StaticBytes = 5.71 GB`, `NVBar1WcRingCap = 5.67 GB`) và pre-clear framebuffer trong `NVDisplayHeadEngine` (`Ce1lo/NVDriver` `legion/mega-5ad475b-20261230`).
 - **Vulkan 1.4 (`nvkmd_darwin`) + OpenGL 4.6 (Zink/CGL)** & userspace `-march=znver3` (`NVMTLDriver` / `NVAir2Nak` / `NVVADriver`, WindowServer CBC compression, adaptive GPU P-state boost `nvrmboost=apps` / `nvrmboost_thresh=8`).
-- **Wi-Fi Intel AX210, AWDL / AirDrop & Bluetooth** qua [`Ce1lo/ForbiddenItlwm`](https://github.com/Ce1lo/ForbiddenItlwm) (`v0.8.0` + PR `#196` `DVACT_WAKEUP` retry) + `BTLEAdvFixup` (`v0.9.15` + PR `#212` sửa lỗi `SIGBUS` bằng process-private COW + `-btleadvlemouse`) + `IntelBluetoothFirmware` + `BlueToolFixup` + công cụ tùy chọn [`Scripts/legion_bt_reset.c`](Scripts/legion_bt_reset.c).
+- **Wi-Fi Intel AX210, AWDL / AirDrop & Bluetooth** qua [`Ce1lo/ForbiddenItlwm`](https://github.com/Ce1lo/ForbiddenItlwm) (`v0.8.0` + PR `#196` `DVACT_WAKEUP` retry) + `BTLEAdvFixup` (`v0.9.15` + PR `#212` sửa lỗi `SIGBUS` bằng process-private COW + `-btleadvlemouse`) + `IntelBluetoothFirmware` + `BlueToolFixup` + daemon tự phục hồi [`Scripts/ax210-bt-watch.sh`](Scripts/ax210-bt-watch.sh) v2 (tự xử lý cả kẹt BT sau S0ix wake lẫn crash-loop `bluetoothd` lúc runtime / `FoundBluetoothInterfaces() returned false` qua [`Scripts/legion_bt_reset.c`](Scripts/legion_bt_reset.c), timeout 6s & cooldown 90s).
 - **LAN Ethernet Realtek RTL8111 (`v3.0.2`)**.
 - **Cảm biến Lenovo EC/WMI & Custom Mode (`0xFF`)** qua [`Ce1lo/ReYogaSMC`](https://github.com/Ce1lo/ReYogaSMC) (`IdeaVPC`) và ứng dụng macOS Universal [`Ce1lo/LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS).
 - **Âm thanh Realtek ALC257** (`alcid=18`, `alcverbs=1`, `AppleALC` + `SimpleHDA`) kèm tự động khôi phục cổng tai nghe 3.5mm CTIA sau khi wake từ S0ix ([`Scripts/alc257-jackfix.sh`](Scripts/alc257-jackfix.sh)).
@@ -73,7 +84,7 @@ Bộ OpenCore EFI đã được làm sạch thông tin cá nhân, kèm mã ngu�
 ## Tính năng hoạt động & Lưu ý
 
 ### Đã hoạt động tốt
-- Tăng tốc đồ họa Metal 4 trên RTX 3060 Laptop 6GB (`NVDriver` [`feat/nvrmd3-s0ix-sleep`](https://github.com/Ce1lo/NVDriver/tree/feat/nvrmd3-s0ix-sleep) `38dc965`: Optimus `D3cold` tiết kiệm ~`21 W` khi sleep, runtime sysctl `debug.nvrm.boost_mode`/`d3_mode`, ABI v2, userspace `-march=znver3`, WindowServer CBC VRAM compression, adaptive GPU boost `nvrmboost=apps`, fix nháy đỏ boot, kèm Vulkan 1.4 NVK + OpenGL 4.6 Zink/CGL cài tại `/Library/NVDriver/nvk/`)
+- Tăng tốc đồ họa Metal 4 + giải mã AV1 trên RTX 3060 Laptop 6GB (`NVDriver` [`mega/9e3601a-all-prs`](https://github.com/Ce1lo/NVDriver/tree/mega/9e3601a-all-prs) `974122f`: upstream `master 9e3601a` PR `#97–#100` gồm AV1 `NVVideoDecodeMask=11` + PR `#87–#91`, `#80`, `#101`, Optimus `D3cold` tiết kiệm ~`21 W` khi sleep, runtime sysctl `debug.nvrm.boost_mode`/`d3_mode`, ABI v2, userspace `-march=znver3`, WindowServer CBC VRAM compression, adaptive GPU boost `nvrmboost=apps`, fix nháy đỏ boot, kèm NVK Vulkan `1.4.368` async ring + OpenGL 4.6 Zink tại `/Library/Application Support/NVK.bundle`)
 - Bàn phím RGB 4 vùng (`ITE8295Interface1Block.kext` mở khóa ReportID `0xCC`, 0 lỗi `0xe00002ed`)
 - Smart LoDPI↔HiDPI qua [`LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS) (`bootLoDPIThenHiDPI` + `batteryLoDPISaver` tùy chọn)
 - Không còn icon `ExpressCard.menu` ("Power off Card") giả trên Menu Bar (patch Tahoe `IOPCIIsHotplugPort`, đã verify `ExpressCard NOT loaded!`)
@@ -84,7 +95,7 @@ Bộ OpenCore EFI đã được làm sạch thông tin cá nhân, kèm mã ngu�
 - Wi-Fi Intel AX210 (`ForbiddenItlwm` `v0.8.0` + PR `#196` `DVACT_WAKEUP` retry + AWDL theo nhu cầu + `AirPodsMode` từ PR `#178`) & Bluetooth (`BTLEAdvFixup` `v0.9.15` + PR `#212` COW + `-btleadvlemouse`)
 - Loa ngoài & cổng combo 3.5mm Realtek ALC257 (tự khôi phục sau khi wake từ S0ix)
 - LAN Ethernet Realtek RTL8111 (`v3.0.2`)
-- Cảm biến Lenovo EC/WMI, Conservation Mode (giữ pin), FnLock, Custom Mode (`0xFF`) và giới hạn CPU/GPU qua `ReYogaSMC` `v2.2.4` ([`feat/legion-cpu-limit-writes`](https://github.com/Ce1lo/ReYogaSMC/tree/feat/legion-cpu-limit-writes), khớp PCI `17aa:3afe` `pci_matched`; [PR `#28`](https://github.com/hoaug-tran/ReYogaSMC/pull/28) đã merge, [PR `#30`](https://github.com/hoaug-tran/ReYogaSMC/pull/30) ghi CPU limits theo profile **đã merge** `99429f0` kèm 5/5 bài test phần cứng `82RD`) và app [`LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS) (`74748c7`: thêm tab **NVIDIA** telemetry/điều khiển trực tiếp, **Auto-Eco khi dùng pin** 60Hz HiDPI + GPU Eco, sửa deadlock tab Lighting, MenuBar 2 tầng có icon & màu + Popover SwiftUI, hook `Fn+Q` Custom `0xFF` + popup màu, AMDZenPM Sub-Profiles, HiDPI/Hz/Overdrive, ScrollFlip hybrid và Caffeinate)
+- Cảm biến Lenovo EC/WMI, Conservation Mode (giữ pin), FnLock, Custom Mode (`0xFF`) và giới hạn CPU/GPU qua `ReYogaSMC` `v2.2.4` ([`feat/legion-cpu-limit-writes`](https://github.com/Ce1lo/ReYogaSMC/tree/feat/legion-cpu-limit-writes), khớp PCI `17aa:3afe` `pci_matched`; [PR `#28`](https://github.com/hoaug-tran/ReYogaSMC/pull/28) đã merge, [PR `#30`](https://github.com/hoaug-tran/ReYogaSMC/pull/30) ghi CPU limits theo profile **đã merge** `99429f0` kèm 5/5 bài test phần cứng `82RD`) và app [`LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS) (`5f62565`: HUD Project Mode `⌃⌥P` kiểu Win+P kèm lưu vị trí màn & ngắt màn trong, giãn polling giảm CPU `15.2% → 1.2–4.1%`, tab **NVIDIA** telemetry/điều khiển trực tiếp, **Auto-Eco khi dùng pin** 60Hz HiDPI + GPU Eco, sửa deadlock tab Lighting, MenuBar 2 tầng có icon & màu + Popover SwiftUI, hook `Fn+Q` Custom `0xFF` + popup màu, AMDZenPM Sub-Profiles, HiDPI/Hz/Overdrive, ScrollFlip hybrid và Caffeinate)
 
 ### Lưu ý / Hạn chế đã biết
 - **Điện năng khi S0ix:** Modern Standby trên Rembrandt với `D3cold` + `amd_cstate=2` + `d3` + `3× l12` + `amd_pmc=1` hạ `core_mw` xuống **`0 mW`** và công suất package SoC xuống ~**`3.65 W`** (tổng mức hao pin còn ~`6.5 W` so với `~27.8 W` trước khi có `nvrmd3=cold`). Phần điện năng uncore còn lại chủ yếu do USB hub/dongle ngoài và các khối FCH chưa gate.
@@ -109,6 +120,11 @@ Số liệu thực tế đo trên Lenovo Legion 5 15ARH7H (`macOS Tahoe 26.7.4 /
 | **OpenGL 4.6 (`Zink` / `NVK`)** | Chưa cài | **PASS** (`0.86s`, `GL 4.6 / GLSL 4.60`, `RGBA=(51,153,204,255)`) |
 | **RGB 4 vùng (`048d:c975`)** | Lỗi `0xe00002ed` | **`0` lỗi** (`ITE8295Interface1Block.kext`, ReportID `0xCC`) |
 | **Icon `ExpressCard.menu`** | Hiện "Power off Card" | **Ẩn vĩnh viễn** (`IOPCIIsHotplugPort`, `NOT loaded`) |
+| **GPU `nvrmtgp=1` Metal FMA x12** | `0.152s` (`78.77 iter/s`, `80 W`, `apps`) | **`0.085s` (`140.79 iter/s`, `130 W`, `mega/9e3601a-all-prs` — `+78.7%`)** |
+| **Minecraft `26.4.1` Zink (GL 4.6)** | Sync present (`2.76–5.95 ms` swap) | **Async `PresentRing`** (`~60 FPS` shader Medium, `~120+ FPS` không shader, 0 Xid) |
+| **CPU `LegionToolkit.app` lúc nghỉ** | `15.2%` (polling AC `2s`) | **`1.2–4.1%`** (polling AC `4s` / pin `8s`) |
+| **CPU `12T` (`cpu_bench.py`)** | `2.279s` (`2.66 GHz`, `25 W`, `EPP=200`) | **`0.658s` (`4.10 GHz`, `50.9 W`, `EPP=0` — `3.46×`)** |
+| **Hao pin khi dùng nhẹ (rút sạc)** | `-59.25 W` (`RTX 3060`, `165Hz`, `69.1°C`) | **`-21.76 W` (`660M` + `LegionDGPUOff`, `60Hz`, `49.4°C` — `-63.3%`)** |
 | **Hao pin khi ngủ S0ix** | `~27.8 W` (`43.4%/h`, chưa có `nvrmd3`) | **`~6.5 W`** (`~10%/h`, Optimus `D3cold` — **tiết kiệm `~21 W`**) |
 | **S0ix `core_mw` / `pkg_mw` / `l12`** | `79 mW` / `4256 mW` / `0/3` | **`0 mW`** (`amd_cstate=2` CC6) / **`3661 mW`** (`amd_pmc=1`) / **`3/3` link** |
 | **Nháy đỏ boot / GPU Reset** | Nháy đỏ khi boot | **0 nháy đỏ**, `NVChannelResetGen = 0` |
@@ -154,8 +170,11 @@ Số liệu thực tế đo trên Lenovo Legion 5 15ARH7H (`macOS Tahoe 26.7.4 /
 │   ├── com.local.s0ixsleep.plist     # LaunchDaemon cho s0ix-arm.sh
 │   ├── alc257-jackfix.sh             # Khôi phục verb tai nghe 3.5mm CTIA ALC257 sau khi wake
 │   ├── com.local.alc257jackfix.plist # LaunchDaemon cho alc257-jackfix.sh
+│   ├── ax210-bt-watch.sh             # Tự phục hồi BT AX210 (sau S0ix wake + crash-loop runtime)
+│   ├── com.local.ax210btfix.plist    # LaunchDaemon cho ax210-bt-watch.sh
+│   ├── legion-panel-power.c          # CLI ngắt/nối lại màn hình trong eDP
 │   ├── zenpm_ctl.c                   # Công cụ CLI quyền root điều khiển Boost/EPP của AMDZenPM
-│   └── legion_bt_reset.c             # Công cụ tùy chọn reset/re-enumerate USB Bluetooth Intel AX210
+│   └── legion_bt_reset.c             # Công cụ reset/re-enumerate USB Bluetooth Intel AX210
 └── docs/                             # Ảnh chụp màn hình macOS thực tế (đã che PII)
     ├── system-info-metal4.png        # System Information (RTX 3060 6GB, Metal 4, 165Hz)
     ├── displays-brightness.png       # Thanh chỉnh độ sáng native & 165Hz
@@ -187,9 +206,19 @@ clang -O2 Scripts/zenpm_ctl.c -framework IOKit -framework CoreFoundation -o zenp
 sudo install -o root -g wheel -m 755 zenpm-ctl /usr/local/bin/zenpm-ctl
 ```
 
-### 4. Công cụ tùy chọn reset Bluetooth Intel AX210 (`legion-bt-reset`)
+### 4. Reset & daemon tự phục hồi Bluetooth Intel AX210 (`legion-bt-reset` + `ax210-bt-watch`)
 ```bash
 clang -O2 Scripts/legion_bt_reset.c -framework IOKit -framework CoreFoundation -o legion-bt-reset
+sudo install -o root -g wheel -m 755 legion-bt-reset /usr/local/bin/legion-bt-reset
+sudo install -o root -g wheel -m 755 Scripts/ax210-bt-watch.sh /usr/local/bin/ax210-bt-watch.sh
+sudo install -o root -g wheel -m 644 Scripts/com.local.ax210btfix.plist /Library/LaunchDaemons/com.local.ax210btfix.plist
+sudo launchctl bootstrap system /Library/LaunchDaemons/com.local.ax210btfix.plist
+```
+
+### 5. Công cụ CLI ngắt/nối lại màn hình trong (`legion-panel-power`)
+```bash
+clang -O2 Scripts/legion-panel-power.c -framework IOKit -framework CoreFoundation -framework CoreGraphics -o legion-panel-power
+sudo install -o root -g wheel -m 755 legion-panel-power /usr/local/bin/legion-panel-power
 ```
 
 ---

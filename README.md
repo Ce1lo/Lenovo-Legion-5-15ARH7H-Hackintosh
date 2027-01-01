@@ -33,11 +33,18 @@ Real macOS screenshots captured directly from this Lenovo Legion 5 15ARH7H (pers
 
 ## Key Highlights
 
-- **RTX 3060 Laptop 6GB — Full Metal 4 Acceleration** via [`Ce1lo/NVDriver`](https://github.com/Ce1lo/NVDriver/tree/feat/nvrmd3-s0ix-sleep) (`620.85.02` + PR `#93–#96`, `NVRMOpen.kext` + `NVGeForce.kext` in AuxKC, native HDMI/DP audio via `NVHDADevice`, **`130 W` TGP** via `nvrmtgp=1`, **`0.085s` / `141.24 iter/s`** Metal FMA x12 — `+79.3%` over `80 W` baseline).
+- **RTX 3060 Laptop 6GB — Full Metal 4 Acceleration + AV1 HW Decode** via [`Ce1lo/NVDriver`](https://github.com/Ce1lo/NVDriver/tree/mega/9e3601a-all-prs) (`mega/9e3601a-all-prs` `974122f`: upstream `master 9e3601a` PR `#97–#100` incl. AV1 `NVVideoDecodeMask=11` + PR `#87–#91`, `#80`, `#101`, `NVRMOpen.kext` + `NVGeForce.kext` in AuxKC, native HDMI/DP audio via `NVHDADevice`, **`130 W` TGP** via `nvrmtgp=1`, **`0.085s` / `140.79 iter/s`** Metal FMA x12 — `+79.3%` over `80 W` baseline, 0 `WindowServer` crashes).
+- **Fast Async Ring NVK Vulkan `1.4.368` + OpenGL 4.6 Zink (ABI v2):**
+  - Replaced per-frame sync buffer/pool/fence churn in `nvk_darwin_wsi.mm` & `nvk_zink_frontend.c` with a 2-slot async `PresentRing`, `CFRetain`-guarded `IOSurfaceID` userptr cache, `nvk_wsi_drain_zink` swapchain drain (eliminates `Xid 31 FAULT_PTE` on fullscreen↔borderless), and 2-slot deferred fence ring.
+  - Verified live on **Minecraft `26.4.1` NeoForge (`ChillCraft` 70+ mods + `Sodium 0.9.4 + Iris 1.12.5 + DistantHorizons`)** via OpenGL 4.6 Zink (`mesa_glthread=true`, `MESA_NO_ERROR=true`, `-Xmx6144M`): 0 crashes / 0 Xids, `~60 FPS` ComplementaryUnbound Medium shader, `~120+ FPS` no shader.
+  - *(Note: 2 upstream issues documented during testing — `nvair2nir` missing `air.write_texture_2d.device_coherent.v4f32` via MoltenVK, and `Xid 13 Misaligned Address @ 0xc81ab60` on MC `26.4.1` RenderPearl native Vulkan.)*
 - **Dual-GPU Mode Switcher (`RTX 3060` ↔ `Radeon 660M` Hybrid):**
   - **Radeon 660M (`Metal 3`)** via [`Ce1lo/Radeonized`](https://github.com/Ce1lo/Radeonized/tree/feat/legion-82rd) (`v2.0.2` + `165 Hz` native scheduler tick fix `6065 µs`, `1 GB UMA` clearing `33.75 MB` fragmentation errors).
   - **[`Ce1lo/LegionDGPUOff`](https://github.com/Ce1lo/LegionDGPUOff)** (`1.0.0`): powers off RTX 3060 (`01:00.0`) into Optimus `D3cold` (`VID 0xFFFF`, `GSTA 0`) *only* when `-nvrmoff` is set — drops battery draw from **`-59.25 W` → `-42.84 W` (`660M`) → `-21.76 W` (`660M` + `LegionDGPUOff`, `49.4°C`, `-37.49 W` / `-63.3%`!)**.
-  - **1-Click Switcher** inside [`Ce1lo/LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS) (`3004737`, `scripts/legion-gpu-mode.sh`) toggling `config.plist`, `DeviceProperties`, `RembrandtGPU.kext`, `LegionDGPUOff.kext`, `boot-args`, and `s0ix-arm.sh` `d3=` symmetrically.
+- **1-Click Switcher & Win+P Project Mode HUD (`⌃⌥P`)** inside [`Ce1lo/LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS) (`5f62565`):
+    - Dual-GPU switcher (`scripts/legion-gpu-mode.sh`) toggling `config.plist`, `DeviceProperties`, `RembrandtGPU.kext`, `LegionDGPUOff.kext`, `boot-args`, and `s0ix-arm.sh` `d3=` symmetrically.
+    - **Windows `Win+P`-style Project Mode HUD (`⌃⌥P`)** with temporary Carbon navigation hotkeys (`↑/↓/Tab/Enter/Space/Esc`), 4 modes (**PC screen only / Duplicate / Extend / Second screen only**), true built-in display disconnect (`CGSConfigureDisplayEnabled(false)` + `dsyp=0` cutting the `3840×2160` HiDPI buffer & cursor trap), auto-reconnect on external unplug, and persistent `(x, y)` + Main Display layout memory (`vendor-model-serial`).
+    - Relaxed AC telemetry polling (`2s → 4s`, `8s` battery) cutting app CPU **`15.2% → 1.2–4.1%`**, plus `FanAuthorization` `CDHash` pinning note for custom fan curves (`4600 RPM`).
 - **True Native RTX 3060 PWM Hardware Brightness (`AppleBacklightDisplay` + working `F5`/`F6` keys)** via [`ACPI-Source/SSDT-NBCI-BL.dsl`](ACPI-Source/SSDT-NBCI-BL.dsl):
   - Fixes Lenovo's `NBCI` `Arg2 == 0x14` (`GETBACKLIGHT`) returning `Package (0x20)` with trailing uninitialized elements by returning a tight `Package (0x07)` (Darwin-only).
   - Routes EC brightness queries `_Q11`/`_Q12` → `\_SB.PCI0.GPP0.PEGP.EDP0` (`0x87`/`0x86`) + `VPC0` (`0x80`).
@@ -50,7 +57,7 @@ Real macOS screenshots captured directly from this Lenovo Legion 5 15ARH7H (pers
 - **False `ExpressCard.menu` Menubar Icon Fixed** via macOS Tahoe `IOPCIFamily` `IOPCIIsHotplugPort` patch (`0x21 → 0x00`), suppressing false `IOPCIHotPlug`/`IOPCIEjectable` flags on AMD Root Ports (`GPP0@1,1` and `GP11@3,1`).
 - **Clean Boot Logo, Zero Red Flash & Full BAR1** via `ResizeAppleGpuBars = 8` + `nvrmbar1=max` (`NVBar1Length = 8 GB`, `NVBar1StaticBytes = 5.71 GB`, `NVBar1WcRingCap = 5.67 GB`) and `NVDisplayHeadEngine` pre-update framebuffer clear (`Ce1lo/NVDriver` `legion/mega-5ad475b-20261230`).
 - **Native Vulkan 1.4 (`nvkmd_darwin`) + OpenGL 4.6 (Zink/CGL)** & `-march=znver3` userspace (`NVMTLDriver` / `NVAir2Nak` / `NVVADriver`, WindowServer CBC compression, burst-gated adaptive GPU P-state boost `nvrmboost=apps` / `nvrmboost_thresh=8`).
-- **Intel AX210 Wi-Fi, AWDL / AirDrop & Bluetooth** via [`Ce1lo/ForbiddenItlwm`](https://github.com/Ce1lo/ForbiddenItlwm) (`v0.8.0` + PR `#196` `DVACT_WAKEUP` retry) + `BTLEAdvFixup` (`v0.9.15` + PR `#212` process-private COW `SIGBUS` fix + `-btleadvlemouse`) + `IntelBluetoothFirmware` + `BlueToolFixup` + optional [`Scripts/legion_bt_reset.c`](Scripts/legion_bt_reset.c).
+- **Intel AX210 Wi-Fi, AWDL / AirDrop & Bluetooth** via [`Ce1lo/ForbiddenItlwm`](https://github.com/Ce1lo/ForbiddenItlwm) (`v0.8.0` + PR `#196` `DVACT_WAKEUP` retry) + `BTLEAdvFixup` (`v0.9.15` + PR `#212` process-private COW `SIGBUS` fix + `-btleadvlemouse`) + `IntelBluetoothFirmware` + `BlueToolFixup` + auto-healing [`Scripts/ax210-bt-watch.sh`](Scripts/ax210-bt-watch.sh) v2 daemon (recovers both post-S0ix wake wedges and runtime `bluetoothd` crash-loops / `FoundBluetoothInterfaces() returned false` via [`Scripts/legion_bt_reset.c`](Scripts/legion_bt_reset.c), with 6s timeout & 90s cooldown).
 - **Realtek RTL8111 Ethernet (`v3.0.2`)**.
 - **Lenovo EC/WMI Telemetry & Custom Mode (`0xFF`)** via [`Ce1lo/ReYogaSMC`](https://github.com/Ce1lo/ReYogaSMC) (`IdeaVPC`) and companion Universal macOS app [`Ce1lo/LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS).
 - **Realtek ALC257 Audio** (`alcid=18`, `alcverbs=1`, `AppleALC` + `SimpleHDA`) with automatic 3.5mm CTIA headset jack recovery after S0ix wake ([`Scripts/alc257-jackfix.sh`](Scripts/alc257-jackfix.sh)).
@@ -78,7 +85,7 @@ Real macOS screenshots captured directly from this Lenovo Legion 5 15ARH7H (pers
 ## What Works & Known Caveats
 
 ### Working
-- RTX 3060 Laptop 6GB Metal 4 acceleration (`NVDriver` [`feat/nvrmd3-s0ix-sleep`](https://github.com/Ce1lo/NVDriver/tree/feat/nvrmd3-s0ix-sleep) `38dc965`: Optimus `D3cold` saving ~`21 W` in sleep, runtime `debug.nvrm.boost_mode`/`d3_mode` sysctls, ABI v2, `-march=znver3` userspace, WindowServer CBC VRAM compression, burst-gated adaptive GPU boost `nvrmboost=apps`, boot red-flash fix, and installed Vulkan 1.4 NVK + OpenGL 4.6 Zink/CGL at `/Library/NVDriver/nvk/`)
+- RTX 3060 Laptop 6GB Metal 4 acceleration + AV1 HW decode (`NVDriver` [`mega/9e3601a-all-prs`](https://github.com/Ce1lo/NVDriver/tree/mega/9e3601a-all-prs) `974122f`: upstream `master 9e3601a` PR `#97–#100` incl. AV1 `NVVideoDecodeMask=11` + PR `#87–#91`, `#80`, `#101`, Optimus `D3cold` saving ~`21 W` in sleep, runtime `debug.nvrm.boost_mode`/`d3_mode` sysctls, ABI v2, `-march=znver3` userspace, WindowServer CBC VRAM compression, burst-gated adaptive GPU boost `nvrmboost=apps`, boot red-flash fix, and fast async ring NVK Vulkan `1.4.368` + OpenGL 4.6 Zink at `/Library/Application Support/NVK.bundle`)
 - 4-Zone RGB keyboard (`ITE8295Interface1Block.kext` unblocking ReportID `0xCC` with 0 `0xe00002ed` errors)
 - Smart LoDPI↔HiDPI switching via [`LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS) (`bootLoDPIThenHiDPI` + opt-in `batteryLoDPISaver`)
 - No false `ExpressCard.menu` ("Power off Card") menubar icon (`IOPCIIsHotplugPort` Tahoe patch verified: `ExpressCard NOT loaded!`)
@@ -89,7 +96,7 @@ Real macOS screenshots captured directly from this Lenovo Legion 5 15ARH7H (pers
 - Intel AX210 Wi-Fi (`ForbiddenItlwm` `v0.8.0` + PR `#196` `DVACT_WAKEUP` retry + on-demand AWDL + `AirPodsMode` from PR `#178`) & Bluetooth (`BTLEAdvFixup` `v0.9.15` + PR `#212` COW + `-btleadvlemouse`)
 - Realtek ALC257 speakers & 3.5mm combo jack (auto-recovered after S0ix wake)
 - Realtek RTL8111 Ethernet (`v3.0.2`)
-- Lenovo EC/WMI sensors, Conservation Mode, FnLock, Custom Mode (`0xFF`), and CPU/GPU limits via `ReYogaSMC` `v2.2.4` ([`feat/legion-cpu-limit-writes`](https://github.com/Ce1lo/ReYogaSMC/tree/feat/legion-cpu-limit-writes), PCI `17aa:3afe` `pci_matched`; upstream read-only diagnostics [PR `#28`](https://github.com/hoaug-tran/ReYogaSMC/pull/28) merged, profile-gated CPU write [PR `#30`](https://github.com/hoaug-tran/ReYogaSMC/pull/30) **merged** `99429f0` with 5/5 `82RD` hardware tests passed) and companion app [`LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS) (`74748c7`: integrated **NVIDIA** telemetry/control tab, **Auto-Eco on Battery** 60Hz HiDPI + GPU Eco, Lighting tab deadlock fix, 2-tier colored MenuBar telemetry & SwiftUI popover, `Fn+Q` Custom `0xFF` hook + colored HUD, AMDZenPM Sub-Profiles, Display HiDPI/Hz/Overdrive, hybrid ScrollFlip, and Caffeinate)
+- Lenovo EC/WMI sensors, Conservation Mode, FnLock, Custom Mode (`0xFF`), and CPU/GPU limits via `ReYogaSMC` `v2.2.4` ([`feat/legion-cpu-limit-writes`](https://github.com/Ce1lo/ReYogaSMC/tree/feat/legion-cpu-limit-writes), PCI `17aa:3afe` `pci_matched`; upstream read-only diagnostics [PR `#28`](https://github.com/hoaug-tran/ReYogaSMC/pull/28) merged, profile-gated CPU write [PR `#30`](https://github.com/hoaug-tran/ReYogaSMC/pull/30) **merged** `99429f0` with 5/5 `82RD` hardware tests passed) and companion app [`LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS) (`5f62565`: Win+P Project Mode HUD `⌃⌥P` with persistent layout memory & built-in disconnect, relaxed AC/battery polling `15.2% → 1.2–4.1%` CPU, **NVIDIA** telemetry/control tab, **Auto-Eco on Battery** 60Hz HiDPI + GPU Eco, Lighting tab deadlock fix, 2-tier colored MenuBar telemetry & SwiftUI popover, `Fn+Q` Custom `0xFF` hook + colored HUD, AMDZenPM Sub-Profiles, Display HiDPI/Hz/Overdrive, hybrid ScrollFlip, and Caffeinate)
 
 ### Caveats / Notes
 - **S0ix power draw:** Modern Standby on Rembrandt with `D3cold` + `amd_cstate=2` + `d3` + `3× l12` + `amd_pmc=1` drops `core_mw` to **`0 mW`** and SoC package power to ~**`3.65 W`** (`~6.5 W` total battery drain vs `~27.8 W` baseline before `nvrmd3=cold`). Remaining uncore draw is largely driven by attached USB hubs/dongles and un-gated FCH blocks.
@@ -114,7 +121,9 @@ Real measurements captured on this Lenovo Legion 5 15ARH7H (`macOS Tahoe 26.7.4 
 | **OpenGL 4.6 (`Zink` / `NVK`)** | Not installed | **PASS** (`0.86s`, `GL 4.6 / GLSL 4.60`, `RGBA=(51,153,204,255)`) |
 | **4-Zone RGB (`048d:c975`)** | `0xe00002ed` errors | **`0` errors** (`ITE8295Interface1Block.kext`, ReportID `0xCC`) |
 | **Menubar `ExpressCard.menu`** | Shown ("Power off Card") | **Removed** (`IOPCIIsHotplugPort` patch, `NOT loaded`) |
-| **GPU `nvrmtgp=1` Metal FMA x12** | `0.152s` (`78.77 iter/s`, `80 W`, `apps`) | **`0.085s` (`141.24 iter/s`, `130 W`, `620.85.02` — `+79.3%`)** |
+| **GPU `nvrmtgp=1` Metal FMA x12** | `0.152s` (`78.77 iter/s`, `80 W`, `apps`) | **`0.085s` (`140.79 iter/s`, `130 W`, `mega/9e3601a-all-prs` — `+78.7%`)** |
+| **Minecraft `26.4.1` Zink (GL 4.6)** | Sync present (`2.76–5.95 ms` swap) | **Fast async `PresentRing`** (`~60 FPS` Medium shader, `~120+ FPS` no shader, 0 Xids) |
+| **`LegionToolkit.app` Idle CPU** | `15.2%` (`2s` AC polling) | **`1.2–4.1%`** (`4s` AC / `8s` battery polling) |
 | **CPU `12T` (`cpu_bench.py`)** | `2.279s` (`2.66 GHz`, `25 W`, `EPP=200`) | **`0.658s` (`4.10 GHz`, `50.9 W`, `EPP=0` — `3.46×`)** |
 | **Battery Draw (Unplugged, Light)** | `-59.25 W` (`RTX 3060`, `165Hz`, `69.1°C`) | **`-21.76 W` (`660M` + `LegionDGPUOff`, `60Hz`, `49.4°C` — `-63.3%`)** |
 | **S0ix Sleep Battery Drain** | `~27.8 W` (`43.4%/h`, no `nvrmd3`) | **`~6.5 W`** (`~10%/h`, Optimus `D3cold` — **`~21 W` saved**) |
@@ -162,8 +171,11 @@ Real measurements captured on this Lenovo Legion 5 15ARH7H (`macOS Tahoe 26.7.4 
 │   ├── com.local.s0ixsleep.plist     # LaunchDaemon for s0ix-arm.sh
 │   ├── alc257-jackfix.sh             # Restores ALC257 CTIA headset verbs after wake
 │   ├── com.local.alc257jackfix.plist # LaunchDaemon for alc257-jackfix.sh
+│   ├── ax210-bt-watch.sh             # Auto-heals AX210 BT (S0ix wake + runtime crash-loop)
+│   ├── com.local.ax210btfix.plist    # LaunchDaemon for ax210-bt-watch.sh
+│   ├── legion-panel-power.c          # CLI to disconnect/reconnect built-in eDP display
 │   ├── zenpm_ctl.c                   # Root CLI helper for AMDZenPM Boost/EPP control
-│   └── legion_bt_reset.c             # Optional Intel AX210 BT USB re-enumeration helper
+│   └── legion_bt_reset.c             # Intel AX210 BT USB re-enumeration helper
 └── docs/                             # Real redacted macOS screenshots
     ├── system-info-metal4.png        # System Information (RTX 3060 6GB, Metal 4, 165Hz)
     ├── displays-brightness.png       # Native brightness slider & 165Hz
@@ -195,9 +207,19 @@ clang -O2 Scripts/zenpm_ctl.c -framework IOKit -framework CoreFoundation -o zenp
 sudo install -o root -g wheel -m 755 zenpm-ctl /usr/local/bin/zenpm-ctl
 ```
 
-### 4. Optional Intel AX210 Bluetooth Reset Helper (`legion-bt-reset`)
+### 4. Intel AX210 Bluetooth Reset & Auto-Heal Daemon (`legion-bt-reset` + `ax210-bt-watch`)
 ```bash
 clang -O2 Scripts/legion_bt_reset.c -framework IOKit -framework CoreFoundation -o legion-bt-reset
+sudo install -o root -g wheel -m 755 legion-bt-reset /usr/local/bin/legion-bt-reset
+sudo install -o root -g wheel -m 755 Scripts/ax210-bt-watch.sh /usr/local/bin/ax210-bt-watch.sh
+sudo install -o root -g wheel -m 644 Scripts/com.local.ax210btfix.plist /Library/LaunchDaemons/com.local.ax210btfix.plist
+sudo launchctl bootstrap system /Library/LaunchDaemons/com.local.ax210btfix.plist
+```
+
+### 5. Built-in Display Disconnect CLI (`legion-panel-power`)
+```bash
+clang -O2 Scripts/legion-panel-power.c -framework IOKit -framework CoreFoundation -framework CoreGraphics -o legion-panel-power
+sudo install -o root -g wheel -m 755 legion-panel-power /usr/local/bin/legion-panel-power
 ```
 
 ---
