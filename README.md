@@ -30,6 +30,10 @@ Real macOS screenshots captured directly from this Lenovo Legion 5 15ARH7H (pers
 | :---: | :---: |
 | ![About This Mac](docs/about-this-mac.png) | ![Legion Toolkit Menu Bar](docs/legion-toolkit-menubar.png) |
 
+| Legion Toolkit Dashboard — HiDPI & `165 Hz` Control |
+| :---: |
+| ![Legion Toolkit Dashboard](docs/legion-toolkit-dashboard.png) |
+
 ---
 
 ## Key Highlights

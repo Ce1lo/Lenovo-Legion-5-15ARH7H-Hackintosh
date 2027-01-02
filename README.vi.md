@@ -30,6 +30,10 @@ Bộ OpenCore EFI đã được làm sạch thông tin cá nhân, kèm mã ngu�
 | :---: | :---: |
 | ![About This Mac](docs/about-this-mac.png) | ![Legion Toolkit Menu Bar](docs/legion-toolkit-menubar.png) |
 
+| Bảng điều khiển Legion Toolkit — HiDPI & `165 Hz` |
+| :---: |
+| ![Legion Toolkit Dashboard](docs/legion-toolkit-dashboard.png) |
+
 ---
 
 ## Điểm nổi bật
