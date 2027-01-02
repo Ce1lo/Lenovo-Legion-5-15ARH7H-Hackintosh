@@ -10,6 +10,7 @@
 ![Backlight](https://img.shields.io/badge/PWM%20Backlight-nvkms%20Native-10B981)
 ![Sleep](https://img.shields.io/badge/Sleep-S0ix%20Modern%20Standby-6366F1)
 ![Wi-Fi](https://img.shields.io/badge/Intel%20AX210-Wi--Fi%20%2B%20AWDL-0071C5?logo=intel&logoColor=white)
+![GitHub Stars](https://img.shields.io/github/stars/Ce1lo/Lenovo-Legion-5-15ARH7H-Hackintosh?style=flat&color=f59e0b)
 
 Bộ OpenCore EFI đã được làm sạch thông tin cá nhân, kèm mã nguồn ACPI hotpatch (`.dsl`) và các daemon sau cài đặt để chạy **macOS Tahoe 26.7.4 (`25G429`)** trên **Lenovo Legion 5 15ARH7H (`82RD`)** ở chế độ **chỉ dùng dGPU (RTX 3060 Laptop 6GB)** với **NVDriver**.
 
@@ -224,6 +225,12 @@ sudo launchctl bootstrap system /Library/LaunchDaemons/com.local.ax210btfix.plis
 clang -O2 Scripts/legion-panel-power.c -framework IOKit -framework CoreFoundation -framework CoreGraphics -o legion-panel-power
 sudo install -o root -g wheel -m 755 legion-panel-power /usr/local/bin/legion-panel-power
 ```
+
+---
+
+## Ủng hộ dự án
+
+> Nếu bộ EFI, ACPI hotpatch hoặc số liệu benchmark này giúp bạn tiết kiệm thời gian debug trên Legion 5 `15ARH7H` (`82RD`), hãy tặng 1 ⭐ cho repo này và app đi kèm [`LegionToolkit-macOS`](https://github.com/Ce1lo/LegionToolkit-macOS) — giúp anh em Legion Hackintosh khác dễ tìm thấy và tiếp thêm động lực cập nhật lâu dài!
 
 ---
 
